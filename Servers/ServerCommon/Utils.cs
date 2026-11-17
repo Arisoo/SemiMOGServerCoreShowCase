@@ -7,6 +7,8 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading.Tasks;
 
+// 수정 커밋전에 항상 fetch 테스트를 위한 커밋
+
 namespace ServerCommon
 {
     public partial class Utils
