@@ -7,7 +7,12 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading.Tasks;
 
+// 충돌난걸 어쩔지 몰라 그냥 다 반영하고, 에러나면 관련자들 모아서 해결해 갈것
+// <<<<<<< HEAD
 // conflict test
+// =======
+// 수정 커밋전에 항상 fetch 테스트를 위한 커밋
+// >>>>>>> remotes/origin/0.1.0
 
 namespace ServerCommon
 {
