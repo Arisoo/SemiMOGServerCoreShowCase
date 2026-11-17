@@ -34,7 +34,8 @@ namespace ServerCommon.DTO
         /// Naver
         /// 등등등
         /// </summary>
-        public string ctype { get; set; }
+        public string ctype { get; set; } = string.Empty;
+
     }
 
     public partial class ResponseBase
