@@ -1,6 +1,6 @@
-﻿using ServerCommon.DBMediator.Models;
-using Dapper;
+﻿using Dapper;
 using MySql.Data.MySqlClient;
+using ServerCommon.DBMediator.Models;
 
 namespace ServerCommon.DBMediator.Contexts
 {

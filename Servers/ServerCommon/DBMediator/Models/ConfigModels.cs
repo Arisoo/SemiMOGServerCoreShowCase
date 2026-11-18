@@ -1,11 +1,4 @@
-﻿using Amazon.S3.Model;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace ServerCommon.DBMediator.Models
+﻿namespace ServerCommon.DBMediator.Models
 {
     // 여기는 RDBMS.ConfigDB 의 테이블을 맵핑할 클래스
     //  클래스명이 곧 테이블명, 호환성을 위해 소문자로

@@ -1,11 +1,4 @@
-﻿using Amazon.S3.Model;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace ServerCommon.DBMediator.Models
+﻿namespace ServerCommon.DBMediator.Models
 {
     // 공통
     //  ridx는 정수 1씩 증가하는 행번호, primary clustered index 로 사용

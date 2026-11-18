@@ -20,6 +20,7 @@
     <Folder Include="DBMediator\Contexts\" />
     <Folder Include="DBMediator\Models\AccountPropModels\" />
     <Folder Include="Exceptions\" />
+    <Folder Include="Log\" />
   </ItemGroup>
 
 </Project>
