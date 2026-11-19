@@ -4,11 +4,21 @@ using System.Text;
 
 namespace ServerCommon
 {
-    public sealed class ConfigHolder
+    public static partial class ConfigHolder
     {
+        /// <summary>
+        /// maindb info list
+        /// </summary>
         public static IReadOnlyList<IMainDBInfoReadOnly>? main_Dblists = null;
+
+        /// <summary>
+        /// gamedb info list
+        /// </summary>
         public static IReadOnlyList<IAccountPropDBInfoReadOnly>? account_Props_Dblists = null;
 
+        /// <summary>
+        /// token redis list
+        /// </summary>
         public static IReadOnlyList<IRedisDBInfoReadOnly>? logintokenredis_Dblists = null;
 
         /// <summary>

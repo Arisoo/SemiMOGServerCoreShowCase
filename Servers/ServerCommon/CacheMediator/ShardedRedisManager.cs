@@ -7,56 +7,12 @@ namespace ServerCommon.CacheMediator
     /// <summary>
     /// redis shard 는 account_prob_db shard 갯수와 꼭 일치 하지 않아도 된다.
     ///     redis는 cache 이기에 
-    ///     단 redis shard를 서비스중에 실시간으로 삭제/추가해서는 안된다.
+    ///     단 redis shard를 서비스중에 실시간으로 삭제/추가해서는 절대로 절대로!!! 안된다.
+    ///     또한 일정기간동안 file에 유지되어 redis 리스타트해도 복원되는 기능을 반드시 반드시 끌것!!! Off!!!
     /// </summary>
-    public static partial class RedisContext
+    public static partial class ShardedRedisManager
     {        
-        #region 키네임
-
-        /// <summary>
-        /// user/account session primary info
-        ///     저장위치 - logintokenshards
-        ///     Redis 내부 TTL 을 사용
-        ///         안하는게 좋을까?
-        /// </summary>
-        public const string TokenKeyPrefix = "AccountSession:Token:";
-
-        /// <summary>
-        /// update/add/delete in only login !
-        ///     저장위치 - logintokenshards
-        ///     로그인으로 기존 TokenKey,ActiveZSet 에서 제거하기 위함
-        ///     좀더 깔끔하게 제거하려면 accidx, list 형태를 취하는게 좋지만,
-        /// </summary>
-        public const string AccountKeyPrefix = "AccountSession:Account:";
-
-        /// <summary>
-        /// 대기열 큐
-        ///     accidx, score
-        ///     계정에 대한 대기열 키값은 로그인 후부턴 accidx 가 됨
-        /// </summary>
-        public const string WaitingZSetKey = "Queue:WaitingLine";      // 순서 ZSET (Score: 진입 ms)
-
-        /// <summary>
-        /// 대기열 타임아웃 처리를 위한
-        ///     accidx, score
-        ///     새로그인이 발생하면 밀어내야 하기에 accidx
-        /// </summary>
-        public const string ExpireZSetKey = "Queue:ExpireIndex";
-
-        /// <summary>
-        /// 티켓발급 되어 실제 서비스 사용중인 user/account
-        ///     loginToken, score[TTL] 형태로
-        ///     만료처리 on 백그라운드
-        ///         TokenKey 는 TTL 로 자동제거 되기에 더욱더 필요
-        ///         loginToken에 대응되는 TokenKey 를 찾은 경우 키만 제거 
-        /// </summary>
-        public const string ActiveZSetKey = "ContentTicket:ActiveIndex";
-
-        #endregion 키네임
-
-        public const string keysplitter = "@";
-        public const int tokenlimit_sec = 60 * 1;
-
+        
 
         // 
         /// <summary>
