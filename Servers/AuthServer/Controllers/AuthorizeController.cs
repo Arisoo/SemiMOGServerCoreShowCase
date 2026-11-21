@@ -147,7 +147,7 @@ namespace AuthServer.Controllers
                 }
 
                 // 발급 신청을 한다.
-                response = await TokenManager.IssueContentsTicket(node, prevwaitnumber);
+                response = await TokenManager.IssueContentsTicket(logintoken, node.accidx, prevwaitnumber);
 
                 return Ok(response);
 

@@ -14,7 +14,7 @@ namespace ServerCommon.CacheMediator
 {
     public static partial class TokenManager
     {
-        #region 키네임
+        #region token-redis 키들
 
         /// <summary>
         /// user/account session primary info
@@ -32,6 +32,22 @@ namespace ServerCommon.CacheMediator
         /// </summary>
         public const string AccountKeyPrefix = "AccountSession:Account:";
 
+
+        /// <summary>
+        /// 티켓발급 되어 실제 서비스 사용중인 user/account
+        ///     저장위치 - logintokenshards
+        ///     loginToken, score[TTL] 형태로
+        ///     만료처리 on 백그라운드
+        ///         TokenKey 는 TTL 로 자동제거 되기에 더욱더 필요
+        ///         loginToken에 대응되는 TokenKey 를 제거가 필요하다면~ 찾은 경우 키만 제거 
+        /// </summary>
+        public const string ActiveZSetKey = "ContentTicket:ActiveIndex";
+
+
+        #endregion
+
+        #region Issue-Redis 키들
+
         /// <summary>
         /// 대기열 큐
         ///     accidx, score
@@ -46,14 +62,13 @@ namespace ServerCommon.CacheMediator
         /// </summary>
         public const string ExpireZSetKey = "Queue:ExpireIndex";
 
+        public const string RecentTicketingKeyPrefix = "ContentTicket:Recent:";
+
         /// <summary>
-        /// 티켓발급 되어 실제 서비스 사용중인 user/account
-        ///     loginToken, score[TTL] 형태로
-        ///     만료처리 on 백그라운드
-        ///         TokenKey 는 TTL 로 자동제거 되기에 더욱더 필요
-        ///         loginToken에 대응되는 TokenKey 를 제거가 필요하다면~ 찾은 경우 키만 제거 
+        /// AccountOwner:{accidx long}
         /// </summary>
-        public const string ActiveZSetKey = "ContentTicket:ActiveIndex";
+        public const string AccountOwnerKeyPrefix = "AccountOwner:";
+
 
         #endregion 키네임
 
@@ -94,8 +109,9 @@ namespace ServerCommon.CacheMediator
         {
             AccountSessionNode node = new();
             node.accidx = accidx;
-            // 만료 시간 계산
-            node.limitDT = DateTime.UtcNow.AddSeconds(tokenlimit_sec);
+            // 만료 시간 계산, 티켓팅 전까지 TTL은 24시간
+            //  중복로그인하지 않고, 대기열에서 지쳐 나간 경우 24시간 안에는 자동 제거 되게
+            node.limitDT = DateTime.UtcNow.AddDays(1);
             
             node.loginToken = GenerateLoginToken(accidx);
             string jsonString = JsonConvert.SerializeObject(node);
@@ -122,29 +138,22 @@ namespace ServerCommon.CacheMediator
                 await logintokendb.KeyDeleteAsync(oldTokenKey);
 
                 var rb = await logintokendb.SortedSetRemoveAsync(ActiveZSetKey, oldToken);
-            }
-
-            // 1-2 대기열에선 무조건 지운다.
-            {
+            
+                // 대기열에서 oldToken 으로 정리 해준다.
                 var tran = queueDb.CreateBatch();
 
-                // transaction은 Task.WhenAll 쓰면 무한대기 해버리는데...
-                //await Task.WhenAll(
-                //    tran.SortedSetRemoveAsync(WaitingZSetKey, accidx),
-                //    tran.SortedSetRemoveAsync(ExpireZSetKey, accidx)
-                //    );
-
-
-                _ = tran.SortedSetRemoveAsync(WaitingZSetKey, accidx);
-                _ = tran.SortedSetRemoveAsync(ExpireZSetKey, accidx);
+                _ = tran.SortedSetRemoveAsync(WaitingZSetKey, oldToken);
+                _ = tran.SortedSetRemoveAsync(ExpireZSetKey, oldToken);
 
                 tran.Execute();
             }
 
             // 2. 2개의 키를 renewal 한다.
             {
+                // 티켓팅전까지 TTL은 24시간으로 해둔다.
+                //  중복로그인하지 않고, 대기열에서 지쳐 나간 경우 24시간 안에는 자동 제거 되게
                 var tran = logintokendb.CreateTransaction();
-                TimeSpan iniTTL = TimeSpan.FromSeconds(tokenlimit_sec * 2);
+                TimeSpan iniTTL = TimeSpan.FromDays(1);
                 _ = tran.StringSetAsync(accountKey, node.loginToken);
                 _ = tran.StringSetAsync(newTokenKey, jsonString, iniTTL);
                 // 실행
@@ -156,12 +165,14 @@ namespace ServerCommon.CacheMediator
 
         /// <summary>
         /// 토큰 검증 및 연장.
+        ///     반드시 티켓팅 이후에 호출하여 검증할것
         /// </summary>
         /// <param name="loginToken"></param>
         /// <returns></returns>
-        public static async Task<AccountSessionNode> ValidLogInTokenAsync(string loginToken)
+        public static async Task<AccountSessionNode?> ValidLogInTokenAsync(string loginToken)
         {
             // 발급을 RedisContext에서 하니 decode도 여기서 한다.
+            AccountSessionNode? node = null;
             try
             {
                 // todo parsing loginToken
@@ -176,18 +187,21 @@ namespace ServerCommon.CacheMediator
                 var dest = await logintokendb.StringGetAsync(tokenKey);
                 if (false == dest.HasValue) return null;
 
-                AccountSessionNode node = Newtonsoft.Json.JsonConvert.DeserializeObject<AccountSessionNode>(dest.ToString());
-                if (node.limitDT <= DateTime.UtcNow) return null;
+                node = Newtonsoft.Json.JsonConvert.DeserializeObject<AccountSessionNode>(dest.ToString());
+                if (null == node || node.limitDT <= DateTime.UtcNow) return null;
 
-                // TTL 연장
+                // TTL은 티켓 발급후에 셋팅해야 한다.
                 TimeSpan updateTTL = TimeSpan.FromSeconds(tokenlimit_sec * 2);
                 node.limitDT = DateTime.UtcNow.AddSeconds(tokenlimit_sec);
                 string jsonString = JsonConvert.SerializeObject(node);
                 await logintokendb.StringSetAsync(tokenKey, jsonString, expiry: updateTTL);
+                
 
                 // ActiveZSetKey 에서 존재할 경우 연장
-                await queueDb.SortedSetAddAsync(ActiveZSetKey, accidx,
-                        DateTimeOffset.UtcNow.AddSeconds(tokenlimit_sec).ToUnixTimeMilliseconds(), When.Exists);
+                await queueDb.SortedSetAddAsync(
+                    ActiveZSetKey, accidx,
+                    DateTimeOffset.UtcNow.AddSeconds(tokenlimit_sec).ToUnixTimeMilliseconds(),
+                    When.Exists);
 
                 return node;
             }
@@ -195,8 +209,6 @@ namespace ServerCommon.CacheMediator
             {
                 return null;
             }
-
-            return null;
         }
     }
 }

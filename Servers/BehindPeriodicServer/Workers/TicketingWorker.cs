@@ -1,13 +1,8 @@
-﻿using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using ServerCommon.CacheMediator;
-using StackExchange.Redis;
-using System.Security.Cryptography;
-using System.Text.Json;
+﻿using ServerCommon.CacheMediator;
 
 namespace BehindPeriodicServer.Workers
 {
-    public class TicketingWorker : BackgroundService
+    public partial class TicketingWorker : BackgroundService
     {
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<TicketingWorker> _logger;
@@ -73,6 +68,8 @@ namespace BehindPeriodicServer.Workers
             }
         }
 
+        // 26-11-21 loginToken 기반으로 재작성
+        /*
         /// <summary>
         /// 0.1초마다 대기열 순번 유저에게 contentsticket 발급
         /// </summary>
@@ -137,8 +134,13 @@ namespace BehindPeriodicServer.Workers
         private async Task<bool> GrantContentsTicketAsync(long accidx)
         {
             var tokenDb = ShardedRedisManager.GetLoginTokenRedis(accidx);
+            var waitingDb = ShardedRedisManager.GetIssueWaitingRedis(accidx);
 
-            //
+            // 이 찰나에 로그인으로 밀어내기 했다면?
+            //  새 로그인토큰에 티켓이 발급된다.
+            //  티켓이 발급되던 찰나에 새로그인을 했다면? 대기열 진입안하고 티켓이 발급되는건
+            //  어느정도 감안할만하다.
+            //  이 조차도 허용하지 않으려면 멤버키가 로그인토큰이 되어야 함
             string accountKey = $"{TokenManager.AccountKeyPrefix}{accidx}";
             RedisValue loginToken = await tokenDb.StringGetAsync(accountKey);
             if (loginToken.IsNullOrEmpty)
@@ -168,7 +170,12 @@ namespace BehindPeriodicServer.Workers
             long nowEpochMs = DateTimeOffset.UtcNow.AddSeconds(TokenManager.tokenlimit_sec).ToUnixTimeMilliseconds();
             await tokenDb.SortedSetAddAsync(TokenManager.ActiveZSetKey, accidx.ToString(), nowEpochMs);
 
+            // 컨텐츠 서비스는 로그인토큰+티켓 이중 검증이기에 토큰이 키값이 아니어도 됨
+            string rtKey = $"{TokenManager.RecentTicketingKeyPrefix}{accidx}";
+            await waitingDb.StringSetAsync(rtKey, newContentsTicket.ToString(), expiry: TimeSpan.FromSeconds(TokenManager.tokenlimit_sec * 2));
+
             return true;
         }
+        */
     }
 }
