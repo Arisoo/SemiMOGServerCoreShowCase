@@ -133,21 +133,13 @@ namespace AuthServer.Controllers
             {
                 ContentsTicketResponse response = null;
 
-                // logintoken 검증
-                var node = await TokenManager.ValidLogInTokenAsync(logintoken);
-                if (node == null) throw new Exception("Need LogIn");
-
-                // 이미 발급되었는가?
-                if (node.isCreatedContentsToken)
-                {
-                    response = new ContentsTicketResponse();
-                    response.contentsticket = node.contentsToken;
-                    response.bwaiting = false;
-                    return Ok(response);
-                }
-
+                // Token-Redis 를 접근하면 안된다.
+                //// logintoken 검증
+                //var node = await TokenManager.ValidLogInTokenAsync(logintoken);
+                //if (node == null) throw new Exception("Need LogIn");
+                long accidx = TokenManager.ExtractAccidx(logintoken);
                 // 발급 신청을 한다.
-                response = await TokenManager.IssueContentsTicket(logintoken, node.accidx, prevwaitnumber);
+                response = await TokenManager.IssueContentsTicket(logintoken, accidx, prevwaitnumber);
 
                 return Ok(response);
 
