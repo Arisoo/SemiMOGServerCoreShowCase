@@ -1,4 +1,5 @@
 ﻿using ServerCommon;
+using ServerCommon.Mvc;
 
 namespace AuthServer.Middleware
 {
@@ -23,23 +24,23 @@ namespace AuthServer.Middleware
         /// <returns></returns>
         public async Task InvokeAsync(HttpContext context, IHostEnvironment env)
         {
-            string guid = Guid.NewGuid().ToString();
-            
+
             try
             {
-                // client ip address
-                string clientIp;
+                var accountSessionEssentialInfo = new AccountSessionEssentialInfo();
 
-                // ALB 가 중계하는 경우
-                if (context.Request.Headers.ContainsKey("X-Forwarded-For"))
+                // [보완 2] ALB IP 체인 파싱 및 RemoteIpAddress 널 방어
+                if (context.Request.Headers.TryGetValue(HTTPRequestHeaderKey.ALB_IP_Forward, out var forwardedIp))
                 {
-                    clientIp = context.Request.Headers["X-Forwarded-For"];
+                    // "ClientIP, Proxy1" 중 가장 첫 번째 클라이언트 실제 IP 추출
+                    accountSessionEssentialInfo.ClientIP = forwardedIp.ToString().Split(',')[0].Trim();
                 }
                 else
                 {
-                    clientIp = context.Connection.RemoteIpAddress.ToString();
+                    accountSessionEssentialInfo.ClientIP = context.Connection.RemoteIpAddress?.ToString() ?? "0.0.0.0";
                 }
-                context.Items["clientIp"] = clientIp;
+
+                context.Items[HTTPContextKey.AccountSessionEssentialInfo] = accountSessionEssentialInfo;
                                 
                 // 실제 routing 호출
                 //  예: 컨트롤러 메소드
@@ -49,18 +50,18 @@ namespace AuthServer.Middleware
             }
             catch (Exception e)
             {
-                string url = "";
-                try
-                {
-                    url = context.Request.Path.ToString();
-                }
-                catch (Exception ex)
-                {
-
-                }
+                string url = context.Request.Path.Value ?? string.Empty;
                 CrushReport.Write("UE", $"url:[{url}] , msg:[{e.Message}]", e);
-                context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-                await context.Response.WriteAsync(e.Message);
+
+                if (!context.Response.HasStarted)
+                {
+                    context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+                    context.Response.ContentType = "text/plain; charset=utf-8";
+
+                    // 운영(Production) 환경에서는 내부 에러 상세 노출을 숨겨 보안 강화
+                    string errorMsg = env.IsDevelopment() ? e.Message : "Internal Server Error";
+                    await context.Response.WriteAsync(errorMsg);
+                }
             }
         }
 

@@ -6,6 +6,7 @@ using log4net.Core;
 using Microsoft.AspNetCore.Mvc;
 using StackExchange.Redis;
 using System.Text;
+using ServerCommon.Mvc;
 
 namespace AuthServer.Controllers
 {
@@ -15,8 +16,8 @@ namespace AuthServer.Controllers
     ///     구현을 그대로 둔체, 앱이 분리된 ALB URL로 요청하면 된다.
     /// </summary>
     [ApiController]
-    [Route("api/")]
-    public class AuthorizeController : AuthControllerBase
+    [Route("api/auth/")]
+    public class AuthorizeController : MVCControllerBase
     {
         private readonly ILogger<AuthorizeController> reallogger;
 
@@ -39,6 +40,10 @@ namespace AuthServer.Controllers
             try
             {
                 LogInResponse response = new LogInResponse();
+                                
+                // todo 클라이언트 버전 체크
+                // todo 점검 상태 체크
+                
 
                 #region 설명: maindb 분산에 대해
                 //  accountid와 credential_token 다르다.
@@ -69,6 +74,7 @@ namespace AuthServer.Controllers
                     var rt = await db.Account_LogIn(request.ctype, request.credential_token, "nation", request.credential_pwd, mdb_shard_rt.Item2, tran);
                     if (null == rt) throw new Exception("AccountLogIn Physical/Logical Error");
 
+                    // select for update(updlock) 을 걸어서 동일 계정에 대해 순차적으로 처리 되게!
                     var _r = await db.accountmember_GetLockAsync(rt.accidx);
 
                     // Newjoin 이면 account_props_shardlink를 만들기, account_props_dblist 를 hashdivide
@@ -86,6 +92,7 @@ namespace AuthServer.Controllers
                     response.session_token = asnode.loginToken;
                     response.accidx = asnode.accidx;
 
+                    // todo 특정 권한이면 여기서 contents 티켓팅도
 
                     await tran.CommitAsync();
                 }

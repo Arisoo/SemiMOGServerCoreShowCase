@@ -78,6 +78,17 @@ namespace ServerCommon.CacheMediator
         private static long min = 1_000_000_000L;
         private static long max = 9_999_999_999L;
 
+        /// <summary>
+        /// stable logger등을 연결해주면 됨
+        /// </summary>
+        public static Microsoft.Extensions.Logging.ILogger Logger;
+
+        /// <summary>
+        /// 서버 내부에서만 사용할 AES 키를 할당해서 넘겨 주면 됨
+        ///     loginToken 암복호화에 사용
+        /// </summary>
+        public static Cryption cryption;
+
         public static long GenerateSecureInt64()
         {
             Span<byte> bytes = stackalloc byte[8];
@@ -169,46 +180,43 @@ namespace ServerCommon.CacheMediator
         /// </summary>
         /// <param name="loginToken"></param>
         /// <returns></returns>
-        public static async Task<AccountSessionNode?> ValidLogInTokenAsync(string loginToken)
+        public static async Task<AccountSessionNode?> ValidLogInTokenAsync(string loginToken, long contentsticket)
         {
             // 발급을 RedisContext에서 하니 decode도 여기서 한다.
             AccountSessionNode? node = null;
-            try
-            {
-                // todo parsing loginToken
-                long accidx = ExtractAccidx(loginToken);
-                
 
-                var logintokendb = ShardedRedisManager.GetLoginTokenRedis(accidx);
-                var queueDb = ShardedRedisManager.GetIssueWaitingRedis(accidx);
+            long accidx = ExtractAccidx(loginToken);
 
-                string tokenKey = $"{TokenKeyPrefix}{loginToken}";                
+            var logintokendb = ShardedRedisManager.GetLoginTokenRedis(accidx);
+            var queueDb = ShardedRedisManager.GetIssueWaitingRedis(accidx);
 
-                var dest = await logintokendb.StringGetAsync(tokenKey);
-                if (false == dest.HasValue) return null;
+            string tokenKey = $"{TokenKeyPrefix}{loginToken}";
 
-                node = Newtonsoft.Json.JsonConvert.DeserializeObject<AccountSessionNode>(dest.ToString());
-                if (null == node || node.limitDT <= DateTime.UtcNow) return null;
+            var dest = await logintokendb.StringGetAsync(tokenKey);
+            if (false == dest.HasValue) return null;
 
-                // TTL은 티켓 발급후에 셋팅해야 한다.
-                TimeSpan updateTTL = TimeSpan.FromSeconds(tokenlimit_sec * 2);
-                node.limitDT = DateTime.UtcNow.AddSeconds(tokenlimit_sec);
-                string jsonString = JsonConvert.SerializeObject(node);
-                await logintokendb.StringSetAsync(tokenKey, jsonString, expiry: updateTTL);
-                
+            node = Newtonsoft.Json.JsonConvert.DeserializeObject<AccountSessionNode>(dest.ToString());
+            if (null == node || node.limitDT <= DateTime.UtcNow) return null;
 
-                // ActiveZSetKey 에서 존재할 경우 연장
-                await queueDb.SortedSetAddAsync(
-                    ActiveZSetKey, accidx,
-                    DateTimeOffset.UtcNow.AddSeconds(tokenlimit_sec).ToUnixTimeMilliseconds(),
-                    When.Exists);
+            if(!node.isCreatedContentsToken) return null;
+            if(node.contentsToken != contentsticket) return null;
 
-                return node;
-            }
-            catch (Exception ex)
-            {
-                return null;
-            }
+            // TT
+            TimeSpan updateTTL = TimeSpan.FromSeconds(tokenlimit_sec * 2);
+            node.limitDT = DateTime.UtcNow.AddSeconds(tokenlimit_sec);
+            
+            // ActiveZSetKey 에서 먼저 연장
+            await queueDb.SortedSetAddAsync(
+                ActiveZSetKey, accidx,
+                DateTimeOffset.UtcNow.AddSeconds(tokenlimit_sec).ToUnixTimeMilliseconds(),
+                When.Exists);
+
+
+            string jsonString = JsonConvert.SerializeObject(node);
+            await logintokendb.StringSetAsync(tokenKey, jsonString, expiry: updateTTL);
+
+            
+            return node;
         }
     }
 }

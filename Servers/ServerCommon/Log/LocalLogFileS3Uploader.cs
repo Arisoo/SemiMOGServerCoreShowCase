@@ -9,7 +9,7 @@ namespace ServerCommon.Log
     /// log4net 에 의해 생성된 파일들을 S3에 업로드하고 지운다.
     ///     만일 외부 프로그램에서 수행한다면 이 인스턴싱을 로그 생성 프로그램이 하지 말것
     /// </summary>
-    public partial class LocalLogFileUploader
+    public partial class LocalLogFileS3Uploader
     {
         // pathrootname + /serverip-port/{logs|uac|crash}/yyyy/MM/dd/ 여기에 info , error, debug   
         public ServerLogRepoConfig repconfig { get; set; }
@@ -45,9 +45,9 @@ namespace ServerCommon.Log
         {
             // 시작하자마자 업로드하면 그러니..?
             up_dt = DateTime.UtcNow.AddSeconds(-updt_delay_secs);
-            var lip = Utils.GetLocalIPAddress();
+            //var lip = Utils.GetLocalIPAddress();
 
-            _logger = logger.CreateLogger(nameof(LocalLogFileUploader));
+            _logger = logger.CreateLogger(nameof(LocalLogFileS3Uploader));
             if (null == mainThread)
             {
                 mainThread = new System.Threading.Thread(Loop);
