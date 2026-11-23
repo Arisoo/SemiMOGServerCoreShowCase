@@ -1,36 +1,108 @@
 
+using Microsoft.AspNetCore.HttpLogging;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.OpenApi.Models;
+using Newtonsoft.Json.Converters;
+using ServerCommon;
+using ServerCommon.CacheMediator;
+using StatlessServiceServer.Middleware;
+
 namespace StatlessServiceServer
 {
-    public class Program
+    public partial class Program
     {
-        public static void Main(string[] args)
+        public static ILogger CommonLogger;
+        public static async Task Main(string[] args)
         {
+            AppDomain.CurrentDomain.UnhandledException += new UnhandledExceptionEventHandler(CrushReport.UnhandledException);
+
             var builder = WebApplication.CreateBuilder(args);
+
+            builder.Services.AddControllers();
 
             // Add services to the container.
 
-            builder.Services.AddControllers();
-            // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
-            builder.Services.AddEndpointsApiExplorer();
-            builder.Services.AddSwaggerGen();
+            //builder.WebHost.UseUrls($"http://*:{port}");
+
+            builder.Services.AddHealthChecks();
+
+            builder.Services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
+
+
+            builder.Services.AddHttpLogging(httpLogging =>
+            {
+                httpLogging.LoggingFields = HttpLoggingFields.All;
+                //httpLogging.LoggingFields -= HttpLoggingFields.ResponseBody;
+                httpLogging.RequestHeaders.Add("Request-Header-Demo");
+                //httpLogging.ResponseHeaders.Add("Response-Header-Demo");
+                httpLogging.MediaTypeOptions.
+                AddText("application/javascript");
+                //httpLogging.RequestBodyLogLimit = 4;
+                //httpLogging.ResponseBodyLogLimit = 40;                
+            });
+
+            builder.Services.AddControllers().AddNewtonsoftJson(jsonOptions =>
+            {
+                jsonOptions.SerializerSettings.Converters.Add(new StringEnumConverter());
+            });
+
+            builder.Services.AddSwaggerGen(c =>
+            {
+                c.SwaggerDoc("v1", new OpenApiInfo { Title = "WASServer", Version = "v1" });
+            });
+
+            builder.Logging.AddLog4Net("log4net.config");
 
             var app = builder.Build();
+
+            CommonLogger = app.Logger;
+            ///
 
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
             {
+                app.UseDeveloperExceptionPage();
                 app.UseSwagger();
-                app.UseSwaggerUI();
+                app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "WASServer v1"));
             }
 
-            app.UseHttpsRedirection();
+            app.UseForwardedHeaders(new ForwardedHeadersOptions
+            {
+                ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+            });
 
-            app.UseAuthorization();
+            app.UseRouting();
+            app.UseHealthChecks("/healthcheck");
+
+            app.UseHttpLogging();
 
 
-            app.MapControllers();
 
-            app.Run();
+            app.UseMiddleware<WASMiddleware>();
+            // 이 미들웨어를 쓰면 안된다...
+            //app.UseMiddleware<HttpLoggingMiddleware>();
+            app.UseEndpoints(endpoints =>
+            {
+                endpoints.MapControllers();
+            });
+
+            #region 부가적인 자체 클래스들
+
+            // 발생한 예외는 호출측에서 받고 UnhandledExceptionEventHandler 로 빠지고, 프로세스는 종료됨
+
+            CommonLogger.LogInformation($"Load Server and Service Configurations");
+            // redis, mysql
+            await ConfigHolder.Load("server=127.0.0.1; port=3306; database=wg_config; uid=root; pwd=Qweasd1@; AllowUserVariables=true; Pooling=false; AllowPublicKeyRetrieval=True;SSLMode=Disabled; ConnectionTimeout=60;");
+
+            CommonLogger.LogInformation($"Init-Connect Token-Redis-Shards");
+
+
+            await ShardedRedisManager.InitializeAsync(CommonLogger);
+
+            #endregion
+
+            await app.RunAsync();
+
         }
     }
 }

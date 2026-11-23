@@ -18,8 +18,7 @@ namespace AuthServer
     {
         public static ILogger CommonLogger;
         public static async Task Main(string[] args)
-        {
-            var sss = string.Format("{0:D4}", 123);
+        {            
             AppDomain.CurrentDomain.UnhandledException += new UnhandledExceptionEventHandler(CrushReport.UnhandledException);
 
             var builder = WebApplication.CreateBuilder(args);
