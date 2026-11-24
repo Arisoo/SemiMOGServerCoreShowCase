@@ -63,7 +63,7 @@ namespace StatlessServiceServer.Controllers
                 // 트랜잭션은 catch 블록을 빠져나가며 자동 롤백됨
                 //_logger.LogInformation("동시 생성 감지됨 (AccountID: {AccountID}). 재시도 흐름으로 전환합니다.", asei.AccountID);
 
-                // 클라이언트에게 재시도 안내 응답 반환
+                // 클라이언트에게 재시도 안내 응답 반환, 패키지내에서 재시도하는건 아님!
                 return StatusCode(StatusCodes.Status409Conflict, new
                 {
                     errorCode = "RETRY_REQUIRED",

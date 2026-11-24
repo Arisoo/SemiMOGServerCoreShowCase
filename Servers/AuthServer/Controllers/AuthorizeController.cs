@@ -140,7 +140,7 @@ namespace AuthServer.Controllers
         /// <returns></returns>
         [HttpGet]
         [Route("v1/contentsticket/{logintoken}/{prevwaitnumber:long}")]
-        public async Task<ActionResult<string>> GetContentsTicket(string logintoken, long prevwaitnumber)
+        public async Task<ActionResult<ContentsTicketResponse>> GetContentsTicket(string logintoken, long prevwaitnumber)
         {
             try
             {
@@ -153,6 +153,13 @@ namespace AuthServer.Controllers
                 long accidx = TokenManager.ExtractAccidx(logintoken);
                 // 발급 신청을 한다.
                 response = await TokenManager.IssueContentsTicket(logintoken, accidx, prevwaitnumber);
+
+                // todo 개선고려점 - 0.2초 내에 곧바로 발급이 가능하다고 판단되면, 서버에서 delay 하고 재요청 1번만 더 해본다.
+                if(!response.bshowwaitnumber)
+                {
+                    await Task.Delay(200);
+                    response = await TokenManager.IssueContentsTicket(logintoken, accidx, prevwaitnumber);
+                }
 
                 return Ok(response);
 
