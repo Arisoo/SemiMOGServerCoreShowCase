@@ -20,7 +20,7 @@ namespace StatlessServiceServer.Controllers
 
         [HttpPost]
         [Route("v1/checkin")]
-        public async Task<ActionResult<string>> CheckIn()
+        public async Task<ActionResult<CheckInResponse>> CheckIn()
         {
             try
             {
