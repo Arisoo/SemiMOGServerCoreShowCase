@@ -1,12 +1,13 @@
-﻿using ServerCommon;
-using ServerCommon.CacheMediator;
-using ServerCommon.DBMediator.Contexts;
-using Common.DTO;
+﻿using Common.DTO;
 using log4net.Core;
 using Microsoft.AspNetCore.Mvc;
+using ServerCommon;
+using ServerCommon.CacheMediator;
+using ServerCommon.DBMediator.Contexts;
+using ServerCommon.Exceptions;
+using ServerCommon.Mvc;
 using StackExchange.Redis;
 using System.Text;
-using ServerCommon.Mvc;
 
 namespace AuthServer.Controllers
 {
@@ -155,18 +156,28 @@ namespace AuthServer.Controllers
                 response = await TokenManager.IssueContentsTicket(logintoken, accidx, prevwaitnumber);
 
                 // todo 개선고려점 - 0.2초 내에 곧바로 발급이 가능하다고 판단되면, 서버에서 delay 하고 재요청 1번만 더 해본다.
-                if(!response.bshowwaitnumber)
+                if(response.bwaiting && !response.bshowwaitnumber)
                 {
-                    await Task.Delay(200);
+                    await Task.Delay(200, HttpContext.RequestAborted);
                     response = await TokenManager.IssueContentsTicket(logintoken, accidx, prevwaitnumber);
                 }
 
                 return Ok(response);
 
             }
+            catch (SessionExpireException ex)
+            {
+                // 세션 만료는 클라이언트가 로그인 창으로 유도할 수 있도록 401 반환
+                return Unauthorized(new { Message = "Session Expired, Need LogIn" });
+            }
+            catch (OperationCanceledException)
+            {
+                // 유저가 0.2초 대기 중 창을 닫은 경우 정상 취소 처리
+                return StatusCode(499); // Client Closed Request
+            }
             catch (Exception ex)
             {
-                return BadRequest(ex.Message);
+                return BadRequest(new { Message = ex.Message });
             }
         }
 
