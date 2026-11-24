@@ -6,5 +6,6 @@
         Waiting,
         InternalError,
         ExpiredSession,
+        NeedRetry,
     }
 }
