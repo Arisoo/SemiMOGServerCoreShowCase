@@ -63,12 +63,12 @@ namespace StatlessServiceServer.Controllers
                 // 트랜잭션은 catch 블록을 빠져나가며 자동 롤백됨
                 //_logger.LogInformation("동시 생성 감지됨 (AccountID: {AccountID}). 재시도 흐름으로 전환합니다.", asei.AccountID);
 
-                // 이미 먼저 들어간 요청에 의해 생성이 끝났으므로, 
-                // 트랜잭션 밖에서 이미 생성된 데이터를 다시 읽어 정상 응답(200 OK)을 내려줌
-                CheckInResponse response = new();
-                response.errorcode = (int)ErrorCode.NeedRetry;
-                response.ec_message = ErrorCode.NeedRetry.ToString();
-                return Ok(response);
+                // 클라이언트에게 재시도 안내 응답 반환
+                return StatusCode(StatusCodes.Status409Conflict, new
+                {
+                    errorCode = "RETRY_REQUIRED",
+                    retryDelayMs = 300 // 0.3초 뒤 재시도 권장
+                });
             }
             catch (Exception ex)
             {
