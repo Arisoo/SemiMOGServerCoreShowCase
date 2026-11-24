@@ -10,5 +10,7 @@ namespace ServerCommon.Mvc
     {
         public string ClientIP = string.Empty;
         public long AccountID;
+        public long maindbid;
+        public long gamedbid;
     }
 }

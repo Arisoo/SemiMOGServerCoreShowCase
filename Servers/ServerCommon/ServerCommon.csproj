@@ -17,8 +17,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="DBMediator\Contexts\" />
-    <Folder Include="DBMediator\Models\AccountPropModels\" />
     <Folder Include="Exceptions\" />
   </ItemGroup>
 

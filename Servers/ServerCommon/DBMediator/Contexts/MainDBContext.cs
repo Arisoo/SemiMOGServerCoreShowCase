@@ -1,4 +1,5 @@
-﻿using Dapper;
+﻿using Common.StorageModels.Main;
+using Dapper;
 using MySql.Data.MySqlClient;
 using ServerCommon.DBMediator.Models;
 
@@ -30,13 +31,18 @@ namespace ServerCommon.DBMediator.Contexts
         }
 
         
-
+        /// <summary>
+        /// 계정의 GameDBShard 링크정보 얻어오기
+        /// </summary>
+        /// <param name="accidx"></param>
+        /// <param name="tran"></param>
+        /// <returns></returns>
         public async Task<account_props_shardlink?> Account_GetShardDBLinkAsync(long accidx, MySqlTransaction tran = null)
         {
             //return _connection.Query<accountshardlink>("select accidx,shard_uid from accountshardlink where accidx = @accidx", new { accidx }, tran).FirstOrDefault();
             try
             {
-                var qr = await _connection.QueryAsync<account_props_shardlink>("select accidx,shard_uid from account_props_shardlink where accidx = @accidx", new { accidx }, tran);
+                var qr = await _connection.QueryAsync<account_props_shardlink>("select accidx,shardid from account_props_shardlink where accidx = @accidx", new { accidx }, tran);
                 return qr.FirstOrDefault();
             }
             catch (Exception ex)
@@ -52,11 +58,11 @@ namespace ServerCommon.DBMediator.Contexts
             try
             {
                 await _connection.ExecuteAsync("insert account_props_shardlink(accidx,shardid) values(@accidx, @shardid);", new { accidx, shardid }, tran);
-                return 0;
+                return 1;
             }
             catch (Exception ex)
             {
-                return 1;
+                return 0;
             }
         }
 

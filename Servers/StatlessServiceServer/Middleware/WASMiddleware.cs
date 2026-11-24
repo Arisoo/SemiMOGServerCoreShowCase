@@ -56,6 +56,8 @@ namespace StatlessServiceServer.Middleware
                 if(null == asinfo) throw new SessionExpireException();
 
                 accountSessionEssentialInfo.AccountID = asinfo.accidx;
+                accountSessionEssentialInfo.maindbid = asinfo.maindbid;
+                accountSessionEssentialInfo.gamedbid = asinfo.gamedbid;
 
                 // 실제 routing 호출
                 //  예: 컨트롤러 메소드

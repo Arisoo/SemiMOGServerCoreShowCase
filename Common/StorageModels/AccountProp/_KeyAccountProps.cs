@@ -1,5 +1,11 @@
-﻿namespace ServerCommon.DBMediator.Models.AccountPropModels
+﻿using System;
+
+namespace Common.StorageModels.AccountProp
 {
+    // Common은 클라이언트가 공통으로 쓰이는 저장계층 클래스를 정의
+    //  따라서 여기선 추후에 ridx 처럼 클라이언트에게 불필요한 필드를 제거, ServerCommon에서 상속받아 추가하는식
+    //  상위 클래스에 맞게 DTO로 보낼려면 상위계층 인스턴스화 만들어서 보내야, 불필요한 필드 필드를 막을 수 있다.
+
     /// <summary>
     /// 계정의 실제 자산 테이블들을 접근하는 트랜잭션을 실행시 
     ///     항상 select * from account_prime_props where accidx = @accidx for update 로 진입제어

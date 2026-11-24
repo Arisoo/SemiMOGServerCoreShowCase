@@ -22,5 +22,8 @@
         /// </summary>
 
         public DateTime limitDT { get; set; } = DateTime.UtcNow;
+
+        public long maindbid {  get; set; }
+        public long gamedbid { get; set; }
     }
 }

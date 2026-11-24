@@ -66,11 +66,11 @@ namespace AuthServer.Controllers
                 var mdb_shard_rt = ConfigHolder.DecisionMainDBShard(request.credential_token);
                 var mdbinfo = ConfigHolder.GetMainDBShardInfo(mdb_shard_rt.Item1);
 
-                using(var db = new MainDBContext(mdbinfo.primedbconnectionstring))
-                {
-                    // 꼭 트랜잭션으로 처리해야 함
-                    var tran = await db.BeginTranAsync(System.Data.IsolationLevel.ReadCommitted);
+                long gamedbid = 0;
 
+                using (var db = new MainDBContext(mdbinfo.primedbconnectionstring))
+                using (var tran = await db.BeginTranAsync(System.Data.IsolationLevel.ReadCommitted))
+                {
                     var rt = await db.Account_LogIn(request.ctype, request.credential_token, "nation", request.credential_pwd, mdb_shard_rt.Item2, tran);
                     if (null == rt) throw new Exception("AccountLogIn Physical/Logical Error");
 
@@ -78,15 +78,21 @@ namespace AuthServer.Controllers
                     var _r = await db.accountmember_GetLockAsync(rt.accidx);
 
                     // Newjoin 이면 account_props_shardlink를 만들기, account_props_dblist 를 hashdivide
-                    if(0 < rt.Newjoin)
+                    if (0 < rt.Newjoin)
                     {
-                        var apdbid = ConfigHolder.DecisionAccountPropDBShard(rt.accidx);
-                        var propslinkrt = await db.Account_AddPropsShardDBLinkAsync(rt.accidx, apdbid, tran);
-                        if(0 != propslinkrt) throw new Exception("Please Retry, dup link");
+                        gamedbid = ConfigHolder.DecisionAccountPropDBShard(rt.accidx);
+                        var propslinkrt = await db.Account_AddPropsShardDBLinkAsync(rt.accidx, gamedbid, tran);
+                        if (1 > propslinkrt) throw new Exception("Please Retry, dup link");
+                    }
+                    else
+                    {
+                        var gamedblinkinfo = await db.Account_GetShardDBLinkAsync(rt.accidx);
+                        gamedbid = gamedblinkinfo.shardid;
                     }
 
                     // 로그인 토큰 발급
-                    var asnode = await TokenManager.LoginWithKickoutAsync(rt.accidx);
+                    //  토큰에 maindbid, gamedbid 넣기
+                    var asnode = await TokenManager.LoginWithKickoutAsync(rt.accidx, mdbinfo.shardid, gamedbid);
                     if (null == asnode) throw new Exception("Cache Server Error");
 
                     response.session_token = asnode.loginToken;

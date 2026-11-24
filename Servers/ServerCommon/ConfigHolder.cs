@@ -88,6 +88,18 @@ namespace ServerCommon
             return main_Dblists.FirstOrDefault(row => row.shardid == id);
         }
 
+        /// <summary>
+        /// 계정번호로 소속된 MainDBShard 정보 얻어내기
+        /// </summary>
+        /// <param name="accidx"></param>
+        /// <returns></returns>
+        public static IMainDBInfoReadOnly? GetMainDBShardInfoByAccId(long accidx)
+        {
+            //return main_Dblists.FirstOrDefault(row => row.shardid == id);
+            return main_Dblists.FirstOrDefault(row => row.accidx_start <= accidx && row.accidx_end >= accidx);
+        }
+
+
         public static long DecisionAccountPropDBShard(long accidx)
         {
             long idx = accidx % account_Props_Dblists.Count;

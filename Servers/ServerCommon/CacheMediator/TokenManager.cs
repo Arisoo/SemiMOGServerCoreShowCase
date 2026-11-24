@@ -116,10 +116,12 @@ namespace ServerCommon.CacheMediator
             return accidx;
         }
 
-        static public async Task<AccountSessionNode> LoginWithKickoutAsync(long accidx)
+        static public async Task<AccountSessionNode> LoginWithKickoutAsync(long accidx, long maindbid, long gamedbid)
         {
             AccountSessionNode node = new();
             node.accidx = accidx;
+            node.maindbid = maindbid;
+            node.gamedbid = gamedbid;
             // 만료 시간 계산, 티켓팅 전까지 TTL은 24시간
             //  중복로그인하지 않고, 대기열에서 지쳐 나간 경우 24시간 안에는 자동 제거 되게
             node.limitDT = DateTime.UtcNow.AddDays(1);

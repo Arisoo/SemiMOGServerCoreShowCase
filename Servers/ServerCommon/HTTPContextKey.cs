@@ -8,6 +8,6 @@ namespace ServerCommon
 {
     public static partial class HTTPContextKey
     {
-        public const string AccountSessionEssentialInfo = "AccountSessionEssentialInfo";
+        public const string AccountSessionEssentialInfo = "AccountSessionEssentialInfo";        
     }
 }

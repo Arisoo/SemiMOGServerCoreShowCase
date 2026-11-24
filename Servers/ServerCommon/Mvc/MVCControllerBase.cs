@@ -25,6 +25,13 @@ namespace ServerCommon.Mvc
             return HttpContext.Items[HTTPContextKey.AccountSessionEssentialInfo] as AccountSessionEssentialInfo;
         }
 
+        protected long GetAccountID()
+        {
+            var asei = GetAccountSessionEssentialInfo();
+            if (null == asei) return 0;
+            return asei.AccountID;
+        }
+
         public override OkObjectResult Ok([ActionResultObjectValue] object value)
         {
 
