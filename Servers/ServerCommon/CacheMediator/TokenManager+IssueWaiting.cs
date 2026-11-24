@@ -1,5 +1,5 @@
 ﻿using Newtonsoft.Json;
-using ServerCommon.DTO;
+using Common.DTO;
 using ServerCommon.Exceptions;
 using StackExchange.Redis;
 using System;

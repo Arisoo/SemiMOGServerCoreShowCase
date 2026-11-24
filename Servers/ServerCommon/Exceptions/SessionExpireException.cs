@@ -1,4 +1,4 @@
-﻿using CoreCommon.DTO;
+﻿using Common.DTO;
 
 namespace ServerCommon.Exceptions
 {

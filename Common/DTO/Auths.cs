@@ -1,4 +1,4 @@
-﻿namespace ServerCommon.DTO
+﻿namespace Common.DTO
 {
     /// <summary>
     /// REST에서 login은 POST

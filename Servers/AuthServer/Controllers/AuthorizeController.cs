@@ -1,7 +1,7 @@
 ﻿using ServerCommon;
 using ServerCommon.CacheMediator;
 using ServerCommon.DBMediator.Contexts;
-using ServerCommon.DTO;
+using Common.DTO;
 using log4net.Core;
 using Microsoft.AspNetCore.Mvc;
 using StackExchange.Redis;

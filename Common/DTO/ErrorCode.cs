@@ -1,4 +1,4 @@
-﻿namespace CoreCommon.DTO
+﻿namespace Common.DTO
 {
     public enum ErrorCode
     {

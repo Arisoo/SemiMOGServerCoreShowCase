@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using ServerCommon.CacheMediator;
-using ServerCommon.DTO;
+using Common.DTO;
 using ServerCommon.Mvc;
 
 namespace StatlessServiceServer.Controllers
@@ -26,6 +26,10 @@ namespace StatlessServiceServer.Controllers
             {
                 ContentsTicketResponse response = null;
 
+                // 모든 자산을 db로 부터 가져와 건네준다.
+                // 최초생성이면 초기지급을 한다.
+                //  최초생성일 경우에 잠금을 한다.
+                //using(var db = new Acc)
 
                 return Ok(response);
 
