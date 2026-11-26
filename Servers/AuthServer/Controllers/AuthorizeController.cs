@@ -139,7 +139,7 @@ namespace AuthServer.Controllers
         /// <param name="logintoken">로그인토큰</param>
         /// <param name="prevwaitnumber">이전에 받았던 대기열 번호, 재계산 대기번호가 이 번호 넘어가면, 이 값으로 리턴 시켜 준다.</param>
         /// <returns></returns>
-        [HttpGet]
+        [HttpPost]
         [Route("v1/contentsticket/{logintoken}/{prevwaitnumber:long}")]
         public async Task<ActionResult<ContentsTicketResponse>> GetContentsTicket(string logintoken, long prevwaitnumber)
         {

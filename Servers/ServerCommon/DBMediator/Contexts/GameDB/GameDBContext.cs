@@ -58,7 +58,7 @@ namespace ServerCommon.DBMediator.Contexts.GameDB
             }
         }
 
-        public async Task<int> finances_Add(finances item, MySqlTransaction? tran = null)
+        public async Task<int> finances_AddAsync(finances item, MySqlTransaction? tran = null)
         {
             try
             {
@@ -86,6 +86,19 @@ namespace ServerCommon.DBMediator.Contexts.GameDB
             {
                 return null;
             }
+        }
+
+        public async Task finances_UpdateAsync(finances data, MySqlTransaction? tran = null)
+        {
+            // await 호출측에 예외를 그대로 전파하기
+            await _connection.ExecuteAsync(
+@"""
+update finances set 
+free_quantities=@free_quantities,
+paid_quantities=@paid_quantities
+where accidx=@accidx and fidx=@fidx
+""",
+              data, tran);
         }
     }
 }

@@ -9,6 +9,7 @@ namespace Common.DTO
     public partial class CheckInResponse : ResponseBase
     {
         public List<finances>? finances { get; set; } = null;
+        public List<inventoryitems>? inventoryitems { get; set; } = null;
     }
 
     public partial class BuyFinanceByJewelRequest
@@ -22,7 +23,7 @@ namespace Common.DTO
         /// <summary>
         /// 소모된 jewel 동기화
         /// </summary>
-        public finances sync_finance {  get; set; }
+        public finances? sync_finance {  get; set; }
 
         /// <summary>
         /// 통합 동기화 객체

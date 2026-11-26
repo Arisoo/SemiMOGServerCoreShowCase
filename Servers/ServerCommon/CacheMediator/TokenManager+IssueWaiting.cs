@@ -27,6 +27,8 @@ namespace ServerCommon.CacheMediator
             }
             else response.waitnumber = WaitNumber_Rand_Min > realnumber ? Random.Shared.Next(2, 11) : realnumber;
 
+            if (response.waitnumber < WaitNumber_Rand_Min) response.bshowwaitnumber = false;
+
             // 대기열 번호에 따른 동적 백오프(Dynamic Backoff) 주기 제어
             if (3 > response.waitnumber)
             {

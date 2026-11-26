@@ -2,10 +2,14 @@
 {
     public enum ErrorCode
     {
-        NoError,
+        Success,
         Waiting,
         InternalError,
         ExpiredSession,
         NeedRetry,
+
+        NotEnoughJewel,
+        NotEnoughGold,
+        NotEnoughStamina,
     }
 }

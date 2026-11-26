@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Common.DTO;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.Extensions.Logging;
@@ -32,11 +33,29 @@ namespace ServerCommon.Mvc
             return asei.AccountID;
         }
 
+        /// <summary>
+        /// Ok 로 호출하는 경우 
+        /// </summary>
+        /// <param name="value">반드시 ResponseBase 계층 클래스 인스턴스여야 함!!</param>
+        /// <returns></returns>
         public override OkObjectResult Ok([ActionResultObjectValue] object value)
         {
-
+            switch (value)
+            {                
+                case ResponseBase rb:
+                    {
+                        var asei = GetAccountSessionEssentialInfo();
+                        if (null != asei)
+                        {
+                            asei.rtCode = rb.errorcode;
+                            // error 일때 loglist 를 비우자.
+                        }
+                    }
+                    break;
+            }
             return base.Ok(value);
         }
+               
 
         public override BadRequestObjectResult BadRequest([ActionResultObjectValue] object error)
         {

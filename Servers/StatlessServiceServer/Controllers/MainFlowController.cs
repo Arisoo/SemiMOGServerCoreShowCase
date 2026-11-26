@@ -53,6 +53,7 @@ namespace StatlessServiceServer.Controllers
                     //  1계정-1트랜잭션-동시성 원칙에 위배되지만, 순수 읽기성 및 dirty-read가 무관한 경우, 무엇보다도 모든 자산은 서버데이터를 신뢰해서 처리함
                     //  처리량이 많기에 잠금/트랜잭션 유지하지 않는다.
                     response.finances = await db.finances_GetListAsync(asei.AccountID, null);
+                    response.inventoryitems = await db.inventoryitems_GetListAsync(asei.AccountID, null);
                 }
 
                 return Ok(response);

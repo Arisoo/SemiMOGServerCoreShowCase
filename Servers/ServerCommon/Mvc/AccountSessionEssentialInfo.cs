@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Common.DTO;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -12,5 +13,10 @@ namespace ServerCommon.Mvc
         public long AccountID;
         public long maindbid;
         public long gamedbid;
+
+        /// <summary>
+        /// 에러가 아닐때 후속처리(예: 로깅)를 한다.
+        /// </summary>
+        public int rtCode;
     }
 }

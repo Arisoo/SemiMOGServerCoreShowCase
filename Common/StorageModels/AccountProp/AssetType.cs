@@ -9,7 +9,8 @@ namespace Common.StorageModels.AccountProp
         None,
         FT_Gold, 
         /// <summary>
-        /// 특별한 경우가 아니라면 Free, Paid 구분된 타입을 사용
+        /// finance 동기화시엔 이걸 사용,
+        ///     finance에 free,paid 필드로 구분되어 있기 때문
         /// </summary>
         FT_Jewel,
         FT_Jewel_Free,
