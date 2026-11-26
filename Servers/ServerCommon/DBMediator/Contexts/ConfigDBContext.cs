@@ -3,6 +3,7 @@ using ServerCommon.DBMediator.Models;
 
 namespace ServerCommon.DBMediator.Contexts
 {
+    // query 문자열은 """ """ 으로 묶을것, sql 구문 안에 " 를 쓸 수 있게~
     /// <summary>
     /// 서버 환경등, 서버가 접속해서 얻어가는 정보를 유지 관리
     /// </summary>
@@ -17,11 +18,11 @@ namespace ServerCommon.DBMediator.Contexts
         {
             try
             {
-                var qr = await _connection.QueryAsync<main_dblist>("select * from main_dblist order by shardid");
+                var qr = await _connection.QueryAsync<main_dblist>("""select * from main_dblist order by shardid""");
                 //return qr.FirstOrDefault();
                 return qr.Cast<IMainDBInfoReadOnly>().ToList().AsReadOnly();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return null;
             }
@@ -31,11 +32,11 @@ namespace ServerCommon.DBMediator.Contexts
         {
             try
             {
-                var qr = await _connection.QueryAsync<account_props_dblist>("select * from account_props_dblist order by shardid");
+                var qr = await _connection.QueryAsync<account_props_dblist>("""select * from account_props_dblist order by shardid""");
                 //return qr.FirstOrDefault();
                 return qr.Cast<IAccountPropDBInfoReadOnly>().ToList().AsReadOnly();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return null;
             }
@@ -45,11 +46,11 @@ namespace ServerCommon.DBMediator.Contexts
         {
             try
             {
-                var qr = await _connection.QueryAsync<logintokenredis_dblist>("select * from logintokenredis_dblist order by shardid");
+                var qr = await _connection.QueryAsync<logintokenredis_dblist>("""select * from logintokenredis_dblist order by shardid""");
                 //return qr.FirstOrDefault();
                 return qr.Cast<IRedisDBInfoReadOnly>().ToList().AsReadOnly();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return null;
             }
@@ -59,11 +60,11 @@ namespace ServerCommon.DBMediator.Contexts
         {
             try
             {
-                var qr = await _connection.QueryAsync<issuewaitingredis_dblist>("select * from issuewaitingredis_dblist order by shardid");
+                var qr = await _connection.QueryAsync<issuewaitingredis_dblist>("""select * from issuewaitingredis_dblist order by shardid""");
                 //return qr.FirstOrDefault();
                 return qr.Cast<IRedisDBInfoReadOnly>().ToList().AsReadOnly();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return null;
             }

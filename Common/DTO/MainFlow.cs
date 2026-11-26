@@ -10,4 +10,23 @@ namespace Common.DTO
     {
         public List<finances>? finances { get; set; } = null;
     }
+
+    public partial class BuyFinanceByJewelRequest
+    {
+        public int target_type { get; set; }
+        public long target_quantities { get; set; }
+    }
+
+    public partial class BuyFinanceByJewelResponse : ResponseBase
+    {
+        /// <summary>
+        /// 소모된 jewel 동기화
+        /// </summary>
+        public finances sync_finance {  get; set; }
+
+        /// <summary>
+        /// 통합 동기화 객체
+        /// </summary>
+        public AssetUpdatePack updateinfo = new AssetUpdatePack();
+    }
 }

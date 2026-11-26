@@ -173,7 +173,7 @@ namespace AuthServer.Controllers
             catch (OperationCanceledException)
             {
                 // 유저가 0.2초 대기 중 창을 닫은 경우 정상 취소 처리
-                return StatusCode(499); // Client Closed Request
+                return StatusCode(StatusCodes.Status499ClientClosedRequest); // Client Closed Request
             }
             catch (Exception ex)
             {

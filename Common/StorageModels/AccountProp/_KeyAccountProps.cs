@@ -29,6 +29,27 @@ namespace Common.StorageModels.AccountProp
 
     }
 
+    public partial class inventoryitems
+    {
+        public long ridx { get; set; }
+        public long accidx { get; set; }
+        /// <summary>
+        /// 인벤토리슬롯의 키값은 보통 이것에 해당됨
+        /// </summary>
+        public long slotidx { get; set; }
+        /// <summary>
+        /// 이 값으로 index 만들지 말것, 지나치게 dbms-ram 만 많이 차지함
+        ///     하지만 item의 고유 시리얼값은 유지해야함
+        ///     거래가 일어나지 않는 전형적인 JRPG 폰게임이라면 필요하지 않음
+        ///         이런 유형은 slotidx조차도 필요없고 itemidx 단위로 관리되는 경우가 많음
+        /// </summary>
+        public string itemguid { get; set; }
+        public long itemidx { get; set; }
+        public long count { get; set; }
+
+    }
+
+
 
 
 }

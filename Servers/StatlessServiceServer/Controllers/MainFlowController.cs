@@ -1,11 +1,9 @@
 ﻿using Common.DTO;
 using Microsoft.AspNetCore.Mvc;
 using MySql.Data.MySqlClient;
-using Mysqlx.Crud;
 using ServerCommon;
-using ServerCommon.CacheMediator;
-using ServerCommon.DBMediator.Contexts;
-using ServerCommon.Mvc;
+using ServerCommon.DBMediator.Contexts.GameDB;
+using ServerCommon.Exceptions;
 
 namespace StatlessServiceServer.Controllers
 {
@@ -45,7 +43,9 @@ namespace StatlessServiceServer.Controllers
                         // 만약 거의 동일한 시점에 두 요청이 들어오면 둘 다 null을 확인하고 각각 INSERT를 시도하여 Unique Constraint 위반(PK 중복) 예외가 발생할 수 있습니다. INSERT... ON DUPLICATE KEY UPDATE나 Unique 제약조건 충돌 예외를 고려한 멱등성 보장이 필요합니다.
                         //  예외는 상위로 전파해서 에러응답을 보내자!
 
-                        // todo 최초생성이면 초기지급-데이터테이블을 토대로 초기지급을 한다.
+                        // todo 최초생성이면 초기지급-데이터테이블을 토대로 초기지급을 한다.                        
+                        var rt = await db.account_prime_props_AddAsync(asei.AccountID, tran);
+                        if (1 > rt) throw new SessionExpireException();
                     }
                     await tran.CommitAsync();
 
@@ -58,11 +58,8 @@ namespace StatlessServiceServer.Controllers
                 return Ok(response);
 
             }
-            catch (MySqlException ex) // when (ex.Number == 1062) // MySQL ER_DUP_ENTRY (PK 중복 에러)
-            {
-                // 트랜잭션은 catch 블록을 빠져나가며 자동 롤백됨
-                //_logger.LogInformation("동시 생성 감지됨 (AccountID: {AccountID}). 재시도 흐름으로 전환합니다.", asei.AccountID);
-
+            catch (MySqlException) // when (ex.Number == 1062) // MySQL ER_DUP_ENTRY (PK 중복 에러)
+            {                
                 // 클라이언트에게 재시도 안내 응답 반환, 패키지내에서 재시도하는건 아님!
                 return StatusCode(StatusCodes.Status409Conflict, new
                 {

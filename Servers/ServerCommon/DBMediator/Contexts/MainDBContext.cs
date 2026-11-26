@@ -11,7 +11,7 @@ namespace ServerCommon.DBMediator.Contexts
         {
         }
 
-        public async Task<loginresult?> Account_LogIn(string _cd_type, string _acctoken, string _nation, string _pwdtoken, long _tokensum, MySqlTransaction tran = null)
+        public async Task<loginresult?> Account_LogIn(string _cd_type, string _acctoken, string _nation, string _pwdtoken, long _tokensum, MySqlTransaction? tran = null)
         {
             try
             {
@@ -24,7 +24,7 @@ namespace ServerCommon.DBMediator.Contexts
 
                 return qr.FirstOrDefault();
             }
-            catch (Exception ex) 
+            catch (Exception) 
             {
                 return null;
             }
@@ -37,45 +37,41 @@ namespace ServerCommon.DBMediator.Contexts
         /// <param name="accidx"></param>
         /// <param name="tran"></param>
         /// <returns></returns>
-        public async Task<account_props_shardlink?> Account_GetShardDBLinkAsync(long accidx, MySqlTransaction tran = null)
-        {
-            //return _connection.Query<accountshardlink>("select accidx,shard_uid from accountshardlink where accidx = @accidx", new { accidx }, tran).FirstOrDefault();
+        public async Task<account_props_shardlink?> Account_GetShardDBLinkAsync(long accidx, MySqlTransaction? tran = null)
+        {            
             try
             {
-                var qr = await _connection.QueryAsync<account_props_shardlink>("select accidx,shardid from account_props_shardlink where accidx = @accidx", new { accidx }, tran);
+                var qr = await _connection.QueryAsync<account_props_shardlink>("""select accidx,shardid from account_props_shardlink where accidx = @accidx""", new { accidx }, tran);
                 return qr.FirstOrDefault();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return null;
             }
         }
 
-        public async Task<int> Account_AddPropsShardDBLinkAsync(long accidx, long shardid, MySqlTransaction tran = null)
-        {
-            //return _connection.Execute("insert accountshardlink(accidx,shardid) values(@accidx, @shardid);", new { accidx, shardid }, tran);
-
+        public async Task<int> Account_AddPropsShardDBLinkAsync(long accidx, long shardid, MySqlTransaction? tran = null)
+        {            
             try
             {
-                await _connection.ExecuteAsync("insert account_props_shardlink(accidx,shardid) values(@accidx, @shardid);", new { accidx, shardid }, tran);
+                await _connection.ExecuteAsync("""insert account_props_shardlink(accidx,shardid) values(@accidx, @shardid);""", new { accidx, shardid }, tran);
                 return 1;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return 0;
             }
         }
 
 
-        public async Task<accountmember?> accountmember_GetAsync(long idx, MySqlTransaction tran = null)
-        {
-            //return _connection.Query<accountmember>("select * from accountmember where accidx = @idx", new { idx }, tran).FirstOrDefault();
+        public async Task<accountmember?> accountmember_GetAsync(long idx, MySqlTransaction? tran = null)
+        {            
             try
             {
-                var qr = await _connection.QueryAsync<accountmember>("select * from accountmember where accidx = @idx", new { idx }, tran);
+                var qr = await _connection.QueryAsync<accountmember>("""select * from accountmember where accidx = @idx""", new { idx }, tran);
                 return qr.FirstOrDefault();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return null;
             }
@@ -87,15 +83,14 @@ namespace ServerCommon.DBMediator.Contexts
         /// <param name="accidx"></param>
         /// <param name="tran"></param>
         /// <returns></returns>
-        public async Task<accountmember?> accountmember_GetLockAsync(long accidx, MySqlTransaction tran = null)
-        {
-            //return _connection.Query<accountshardlink>("select accidx,shard_uid from accountshardlink where accidx = @accidx", new { accidx }, tran).FirstOrDefault();
+        public async Task<accountmember?> accountmember_GetLockAsync(long accidx, MySqlTransaction? tran = null)
+        {            
             try
             {
-                var qr = await _connection.QueryAsync<accountmember>("select accidx,create_dt,recent_dt,last_login_dt from accountmember where accidx = @accidx for update", new { accidx }, tran);
+                var qr = await _connection.QueryAsync<accountmember>("""select accidx,create_dt,recent_dt,last_login_dt from accountmember where accidx = @accidx for update""", new { accidx }, tran);
                 return qr.FirstOrDefault();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return null;
             }
