@@ -12,8 +12,7 @@ using System.Threading.Tasks;
 
 namespace ServerCommon.Mvc
 {
-    [ApiController]
-    [Route("api/")]
+
     public class MVCControllerBase : ControllerBase
     {
 

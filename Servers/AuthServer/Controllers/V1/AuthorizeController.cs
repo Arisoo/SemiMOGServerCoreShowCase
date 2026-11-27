@@ -25,8 +25,7 @@ namespace AuthServer.Controllers.V1
     {
         private readonly ILogger<AuthorizeController> reallogger;
 
-        // redis
-        // mysql
+
         public AuthorizeController(ILogger<AuthorizeController> logger, IHostEnvironment env) : base(logger)
         {
             reallogger = logger;

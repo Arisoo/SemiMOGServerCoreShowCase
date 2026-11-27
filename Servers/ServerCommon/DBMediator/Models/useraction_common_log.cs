@@ -6,6 +6,14 @@ using System.Threading.Tasks;
 
 namespace ServerCommon.DBMediator.Models
 {
+    /// <summary>
+    /// 로그테이블 파티셔닝 및 관리 on mysql
+    ///     1 기본키를 ridx+act_dt 로 걸것
+    ///     2 매일 지정된 시각 파티션을 매일 7일치 충분히 만들기
+    ///     3 매일 지정된 시각에 전날 행들을 일단위 파티셔닝
+    ///     4 오래된 파티션들을 순수 파일로 백업하고 지우기
+    ///         백업된파일로 부터 오래된 로그를 조회하는 기능은 따로 만들어 둬야 함
+    /// </summary>
     public partial class useraction_common_log
     {
         public long ridx { get; set; }
