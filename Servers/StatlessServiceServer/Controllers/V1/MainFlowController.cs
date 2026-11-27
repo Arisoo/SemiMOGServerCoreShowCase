@@ -1,14 +1,17 @@
-﻿using Common.DTO;
+﻿using Asp.Versioning;
+using Common.DTO;
 using Microsoft.AspNetCore.Mvc;
 using MySql.Data.MySqlClient;
 using ServerCommon;
 using ServerCommon.DBMediator.Contexts.GameDB;
 using ServerCommon.Exceptions;
 
-namespace StatlessServiceServer.Controllers
+namespace StatlessServiceServer.Controllers.V1
 {
     [ApiController]
-    [Route("api/main/")]
+    //[ApiVersion("1.0")]
+    //[Route("api/v{version:apiVersion}/main")]
+    [Route("api/v1/main")]
     public partial class MainFlowController : _ControllerBase
     {
         private readonly ILogger<MainFlowController> reallogger;
@@ -19,7 +22,7 @@ namespace StatlessServiceServer.Controllers
         }
 
         [HttpPost]
-        [Route("v1/checkin")]
+        [Route("checkin")]
         public async Task<ActionResult<CheckInResponse>> CheckIn()
         {
             try

@@ -1,4 +1,5 @@
-﻿using Common.DTO;
+﻿using Asp.Versioning;
+using Common.DTO;
 using log4net.Core;
 using Microsoft.AspNetCore.Mvc;
 using ServerCommon;
@@ -9,7 +10,7 @@ using ServerCommon.Mvc;
 using StackExchange.Redis;
 using System.Text;
 
-namespace AuthServer.Controllers
+namespace AuthServer.Controllers.V1
 {
     /// <summary>
     /// 로그인, 컨텐츠티켓 발급을 처리한다.
@@ -17,7 +18,9 @@ namespace AuthServer.Controllers
     ///     구현을 그대로 둔체, 앱이 분리된 ALB URL로 요청하면 된다.
     /// </summary>
     [ApiController]
-    [Route("api/auth/")]
+    //[ApiVersion("1.0")]
+    //[Route("api/v{version:apiVersion}/auth")]
+    [Route("api/v1/auth")]
     public class AuthorizeController : MVCControllerBase
     {
         private readonly ILogger<AuthorizeController> reallogger;
@@ -35,7 +38,7 @@ namespace AuthServer.Controllers
         /// <param name="request"></param>
         /// <returns></returns>
         [HttpPost]
-        [Route("v1/login")]
+        [Route("login")]
         public async Task<ActionResult<LogInResponse>> LogIn([FromBody] LogInRequest request)
         {
             try
@@ -140,7 +143,7 @@ namespace AuthServer.Controllers
         /// <param name="prevwaitnumber">이전에 받았던 대기열 번호, 재계산 대기번호가 이 번호 넘어가면, 이 값으로 리턴 시켜 준다.</param>
         /// <returns></returns>
         [HttpPost]
-        [Route("v1/contentsticket/{logintoken}/{prevwaitnumber:long}")]
+        [Route("contentsticket/{logintoken}/{prevwaitnumber:long}")]
         public async Task<ActionResult<ContentsTicketResponse>> GetContentsTicket(string logintoken, long prevwaitnumber)
         {
             try
@@ -177,7 +180,7 @@ namespace AuthServer.Controllers
             }
             catch (Exception ex)
             {
-                return BadRequest(new { Message = ex.Message });
+                return BadRequest(new { ex.Message });
             }
         }
 

@@ -1,4 +1,5 @@
-﻿using Common.DTO;
+﻿using Asp.Versioning;
+using Common.DTO;
 using Common.StorageModels.AccountProp;
 using Microsoft.AspNetCore.Mvc;
 using MySql.Data.MySqlClient;
@@ -7,11 +8,13 @@ using ServerCommon.DBMediator.Contexts.GameDB;
 using ServerCommon.Exceptions;
 using ZstdSharp.Unsafe;
 
-namespace StatlessServiceServer.Controllers
+namespace StatlessServiceServer.Controllers.V1
 {
 
     [ApiController]
-    [Route("api/shop/")]
+    //[ApiVersion("1.0")]
+    //[Route("api/v{version:apiVersion}/shop")]
+    [Route("api/v1/shop")]
     public partial class ShopController : _ControllerBase
     {
         private readonly ILogger<ShopController> reallogger;
@@ -22,7 +25,7 @@ namespace StatlessServiceServer.Controllers
         }
 
         [HttpPost]
-        [Route("v1/jewel/gold/buy")]
+        [Route("gold/buy")]
         public async Task<ActionResult<CheckInResponse>> BuyGoldWithJewel([FromBody] BuyFinanceByJewelRequest request)
         {
             try
