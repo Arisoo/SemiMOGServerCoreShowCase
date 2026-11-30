@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.Extensions.Logging;
 using ServerCommon;
+using ServerCommon.DBMediator.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -38,7 +39,7 @@ namespace ServerCommon.Mvc
         /// <param name="value">반드시 ResponseBase 계층 클래스 인스턴스여야 함!!</param>
         /// <returns></returns>
         public override OkObjectResult Ok([ActionResultObjectValue] object value)
-        {
+        {            
             switch (value)
             {                
                 case ResponseBase rb:
@@ -48,6 +49,14 @@ namespace ServerCommon.Mvc
                         {
                             asei.rtCode = rb.errorcode;
                             // error 일때 loglist 를 비우자.
+                            if(asei.rtCode == (int)ErrorCode.Success)
+                            {
+                                SetUACLogOn();
+                            }
+                            else
+                            {
+                                RemoveUACLogs();
+                            }
                         }
                     }
                     break;
@@ -70,6 +79,28 @@ namespace ServerCommon.Mvc
         public override NotFoundObjectResult NotFound([ActionResultObjectValue] object value)
         {
             return base.NotFound(value);
+        }
+
+        protected void SetUACLogOn()
+        {
+            HttpContextAccessor hca = new HttpContextAccessor();
+            var hc = hca.HttpContext;
+            // uac_logging_ok 셋팅해서 post logging이 일어나게
+            hc.Items[HTTPContextKey.UAC_LogOK] = true;
+        }
+
+        protected void RemoveUACLogs()
+        {
+            HttpContextAccessor hca = new HttpContextAccessor();
+            var context = hca.HttpContext;
+            if (!context.Items.TryGetValue(HTTPContextKey.UAC_LogList, out var rawList) ||
+            rawList is not List<useraction_common_log> uacloglist ||
+            uacloglist.Count == 0)
+            {
+                return;
+            }
+
+            context.Items.Remove(HTTPContextKey.UAC_LogList);
         }
     }
 }

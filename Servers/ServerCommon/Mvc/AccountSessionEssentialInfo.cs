@@ -7,6 +7,9 @@ using System.Threading.Tasks;
 
 namespace ServerCommon.Mvc
 {
+    /// <summary>
+    /// 요청측의 간략 정보를 HttpContext.Items 에 저장되어 사용될 구조체
+    /// </summary>
     public partial class AccountSessionEssentialInfo
     {
         public string ClientIP = string.Empty;

@@ -1,6 +1,8 @@
 ﻿using ServerCommon;
 using ServerCommon.CacheMediator;
+using ServerCommon.DBMediator.Models;
 using ServerCommon.Exceptions;
+using ServerCommon.Log;
 using ServerCommon.Mvc;
 
 namespace StatlessServiceServer.Middleware
@@ -59,11 +61,15 @@ namespace StatlessServiceServer.Middleware
                 accountSessionEssentialInfo.maindbid = asinfo.maindbid;
                 accountSessionEssentialInfo.gamedbid = asinfo.gamedbid;
 
+                // 요청당 원자로그가 많을 수 있으니 충분히 예약해 둔다.
+                context.Items[HTTPContextKey.UAC_LogList] = new List<useraction_common_log>(50);
+
                 // 실제 routing 호출
                 //  예: 컨트롤러 메소드
                 await m_next(context);
 
-
+                // 로깅등의 사후 처리를 진행
+                if (context.Items.ContainsKey(HTTPContextKey.UAC_LogOK)) LoggingOnHTTPContext.PostFuncAsync(context, env, Program.CommonLogger);
             }
             catch(SessionExpireException e)
             {

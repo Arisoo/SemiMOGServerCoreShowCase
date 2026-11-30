@@ -1,5 +1,10 @@
 ﻿using ServerCommon;
+using ServerCommon.DBMediator.Contexts;
+using ServerCommon.DBMediator.Contexts.LogDB;
+using ServerCommon.DBMediator.Models;
+using ServerCommon.Log;
 using ServerCommon.Mvc;
+using System.Text;
 
 namespace AuthServer.Middleware
 {
@@ -41,12 +46,17 @@ namespace AuthServer.Middleware
                 }
 
                 context.Items[HTTPContextKey.AccountSessionEssentialInfo] = accountSessionEssentialInfo;
-                                
+                // auth 단의 요청당 원자로그는 많지 않으니 10개만 예약해둔다.
+                context.Items[HTTPContextKey.UAC_LogList] = new List<useraction_common_log>(10);
+
+
                 // 실제 routing 호출
                 //  예: 컨트롤러 메소드
                 await m_next(context);
 
-                
+                // 로깅등의 사후 처리를 진행, 만일 로깅만 하는 경우라면 분기 조차도 검증, 대기 완료 필요 없다.
+                if (context.Items.ContainsKey(HTTPContextKey.UAC_LogOK)) LoggingOnHTTPContext.PostFuncAsync(context, env, Program.CommonLogger);
+
             }
             catch (Exception e)
             {
@@ -64,6 +74,8 @@ namespace AuthServer.Middleware
                 }
             }
         }
+
+
 
     }
 }
