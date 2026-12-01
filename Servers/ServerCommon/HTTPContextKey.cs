@@ -10,6 +10,7 @@ namespace ServerCommon
     {
         public const string AccountSessionEssentialInfo = "AccountSessionEssentialInfo";
         public const string UAC_LogList = "UAC_LogList";
+        public const string UAC_Header = "UAC_Header";
         public const string UAC_LogOK = "UAC_LogOK";
     }
 }

@@ -4,7 +4,9 @@ using Microsoft.AspNetCore.Mvc;
 using MySql.Data.MySqlClient;
 using ServerCommon;
 using ServerCommon.DBMediator.Contexts.GameDB;
+using ServerCommon.DBMediator.Models;
 using ServerCommon.Exceptions;
+using ServerCommon.Log;
 
 namespace StatlessServiceServer.Controllers.V1
 {
@@ -35,6 +37,10 @@ namespace StatlessServiceServer.Controllers.V1
                 using (var db = new GameDBContext(gamedbinfo.primedbconnectionstring))
                 using(var tran = await db.BeginTranAsync(System.Data.IsolationLevel.ReadCommitted))
                 {
+                    useraction_common_log uac = new useraction_common_log(asei.AccountID);
+                    SetUACHeader(uac);                    
+                    uacloglist.Add(uac);
+
                     // rule - 티켓팅 통과후 모든 실제 요청은 항상 account_prime_props_GetLockAsync 을 통해 1계정-1트랜잭션-동시성 원칙을 준수할 것!
                     //  only-read or dirty-read 경우는 제외
                     //  only-read는 요청응답으로 엄격하게 동기화하기에 불필요
@@ -42,6 +48,8 @@ namespace StatlessServiceServer.Controllers.V1
                     var memberinfo = await db.account_prime_props_GetLockAsync(asei.AccountID, tran);
                     if (null == memberinfo)
                     {
+                        uac.act_code = (int)UserActionLogCode.CheckInFirst;
+                        uac.act_code_name = UserActionLogCode.CheckInFirst.ToString();
                         // 유저 행이 아직 존재하지 않는 경우(memberinfo == null), SELECT... FOR UPDATE는 아무 행도 잠그지 못합니다(Gap Lock이 발생할 수 있으나 DB 엔진 / 격리 수준에 따라 다름).
                         // 만약 거의 동일한 시점에 두 요청이 들어오면 둘 다 null을 확인하고 각각 INSERT를 시도하여 Unique Constraint 위반(PK 중복) 예외가 발생할 수 있습니다. INSERT... ON DUPLICATE KEY UPDATE나 Unique 제약조건 충돌 예외를 고려한 멱등성 보장이 필요합니다.
                         //  예외는 상위로 전파해서 에러응답을 보내자!
@@ -49,6 +57,11 @@ namespace StatlessServiceServer.Controllers.V1
                         // todo 최초생성이면 초기지급-데이터테이블을 토대로 초기지급을 한다.                        
                         var rt = await db.account_prime_props_AddAsync(asei.AccountID, tran);
                         if (1 > rt) throw new SessionExpireException();
+                    }
+                    else
+                    {
+                        uac.act_code = (int)UserActionLogCode.CheckIn;
+                        uac.act_code_name = UserActionLogCode.CheckIn.ToString();
                     }
                     await tran.CommitAsync();
 

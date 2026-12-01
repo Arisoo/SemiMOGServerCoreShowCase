@@ -1,4 +1,5 @@
 ﻿using MySqlX.XDevAPI;
+using ServerCommon.Log;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -73,6 +74,45 @@ namespace ServerCommon.DBMediator.Models
         {
             act_guid = Guid.NewGuid().ToString();
             act_code_name = "";
+            reasoninfo = "";
+
+            result_type = "";
+            result_idx = "";
+
+            result_pre_count = "0";
+            result_post_count = "0";
+            result_chg_count = "0";
+
+            result_name = "";
+            iploc = "";
+        }
+
+        public useraction_common_log(long accidx)
+        {
+            act_owner = accidx;
+            act_dt = DateTime.UtcNow;
+            act_guid = Guid.NewGuid().ToString();
+            act_code_name = "";
+            reasoninfo = "";
+
+            result_type = "";
+            result_idx = "";
+
+            result_pre_count = "0";
+            result_post_count = "0";
+            result_chg_count = "0";
+
+            result_name = "";
+            iploc = "";
+        }
+
+        public useraction_common_log(long accidx, UserActionLogCode code)
+        {
+            act_owner = accidx;
+            act_dt = DateTime.UtcNow;
+            act_guid = Guid.NewGuid().ToString();
+            act_code = (int)code;
+            act_code_name = code.ToString();
             reasoninfo = "";
 
             result_type = "";

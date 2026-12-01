@@ -79,7 +79,7 @@ namespace ServerCommon.DBMediator.Contexts.GameDB
             try
             {
                 // 필드명을 다 나열하는것은 Dapper 맵핑 모호성 오류를 원천차단하기 위함
-                var qr = await _connection.QueryAsync<finances>("""select ridx,accidx,fidx,free_quantities,paid_quantities from account_prime_props where accidx = @accidx for update""", new { accidx }, tran);
+                var qr = await _connection.QueryAsync<finances>("""select ridx,accidx,fidx,free_quantities,paid_quantities from finances where accidx = @accidx""", new { accidx }, tran);
                 return qr.ToList();
             }
             catch (Exception)
@@ -88,10 +88,24 @@ namespace ServerCommon.DBMediator.Contexts.GameDB
             }
         }
 
-        public async Task finances_UpdateAsync(finances data, MySqlTransaction? tran = null)
+        public async Task<finances?> finances_GetAsync(long accidx, int fidx, MySqlTransaction? tran = null)
+        {
+            try
+            {
+                // 필드명을 다 나열하는것은 Dapper 맵핑 모호성 오류를 원천차단하기 위함
+                var qr = await _connection.QueryAsync<finances>("""select ridx,accidx,fidx,free_quantities,paid_quantities from finances where accidx = @accidx and fidx=@fidx""", new { accidx, fidx }, tran);
+                return qr.FirstOrDefault();
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        public async Task<int> finances_UpdateAsync(finances data, MySqlTransaction? tran = null)
         {
             // await 호출측에 예외를 그대로 전파하기
-            await _connection.ExecuteAsync(
+            var rt = await _connection.ExecuteAsync(
 @"""
 update finances set 
 free_quantities=@free_quantities,
@@ -99,6 +113,36 @@ paid_quantities=@paid_quantities
 where accidx=@accidx and fidx=@fidx
 """,
               data, tran);
+
+            return rt;
+        }
+
+        public async Task<int> finances_UpdateFreeAsync(long accidx, int fidx, long count, MySqlTransaction? tran = null)
+        {
+            // await 호출측에 예외를 그대로 전파하기
+            var rt = await _connection.ExecuteAsync(
+@"""
+update finances set 
+free_quantities=free_quantities+@count
+where accidx=@accidx and fidx=@fidx
+""",
+              new { accidx, fidx, count }, tran);
+
+            return rt;
+        }
+
+        public async Task<int> finances_UpdatePaidAsync(long accidx, int fidx, long count, MySqlTransaction? tran = null)
+        {
+            // await 호출측에 예외를 그대로 전파하기
+            var rt = await _connection.ExecuteAsync(
+@"""
+update finances set 
+paid_quantities=paid_quantities+@count
+where accidx=@accidx and fidx=@fidx
+""",
+              new { accidx, fidx, count }, tran);
+
+            return rt;
         }
     }
 }

@@ -2,10 +2,13 @@
 using Common.DTO;
 using log4net.Core;
 using Microsoft.AspNetCore.Mvc;
+using Mysqlx.Session;
 using ServerCommon;
 using ServerCommon.CacheMediator;
 using ServerCommon.DBMediator.Contexts;
+using ServerCommon.DBMediator.Models;
 using ServerCommon.Exceptions;
+using ServerCommon.Log;
 using ServerCommon.Mvc;
 using StackExchange.Redis;
 using System.Text;
@@ -80,15 +83,27 @@ namespace AuthServer.Controllers.V1
                     // select for update(updlock) 을 걸어서 동일 계정에 대해 순차적으로 처리 되게!
                     var _r = await db.accountmember_GetLockAsync(rt.accidx);
 
+                    useraction_common_log uac = new useraction_common_log(rt.accidx);
+                    uac.reasoninfo = request.credential_token;
+                    SetUACHeader(uac);
+                    uacloglist.Add(uac);                  
+                    
+
                     // Newjoin 이면 account_props_shardlink를 만들기, account_props_dblist 를 hashdivide
                     if (0 < rt.Newjoin)
                     {
+                        uac.act_code = (int)UserActionLogCode.LogInNew;
+                        uac.act_code_name = UserActionLogCode.LogInNew.ToString();
+
                         gamedbid = ConfigHolder.DecisionAccountPropDBShard(rt.accidx);
                         var propslinkrt = await db.Account_AddPropsShardDBLinkAsync(rt.accidx, gamedbid, tran);
                         if (1 > propslinkrt) throw new Exception("Please Retry, dup link");
                     }
                     else
                     {
+                        uac.act_code = (int)UserActionLogCode.LogIn;
+                        uac.act_code_name = UserActionLogCode.LogIn.ToString();
+
                         var gamedblinkinfo = await db.Account_GetShardDBLinkAsync(rt.accidx);
                         gamedbid = gamedblinkinfo.shardid;
                     }

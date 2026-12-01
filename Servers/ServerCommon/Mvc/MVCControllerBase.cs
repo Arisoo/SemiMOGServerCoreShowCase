@@ -5,21 +5,34 @@ using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.Extensions.Logging;
 using ServerCommon;
 using ServerCommon.DBMediator.Models;
+using ServerCommon.Log;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
 
 namespace ServerCommon.Mvc
 {
-
+    /// <summary>
+    /// swagger에서 public method를 쭉 파싱하기에, 특별한 경우가 아니면 protected로 선언
+    ///     사실 Controller 공통 함수는 Controller 계층안에서만 쓰니깐
+    /// </summary>
     public class MVCControllerBase : ControllerBase
     {
 
         protected readonly Microsoft.Extensions.Logging.ILogger _logger;
+        protected HttpContext? httpcontext;
+        protected List<useraction_common_log> uacloglist;
 
-        public MVCControllerBase(Microsoft.Extensions.Logging.ILogger l) => _logger = l;
+        public MVCControllerBase(Microsoft.Extensions.Logging.ILogger l)
+        {
+            _logger = l;
+            HttpContextAccessor hca = new HttpContextAccessor();
+            httpcontext = hca.HttpContext;
+            uacloglist = httpcontext.Items[HTTPContextKey.UAC_LogList] as List<useraction_common_log>;
+        }
 
         protected AccountSessionEssentialInfo? GetAccountSessionEssentialInfo()
         {
@@ -31,6 +44,19 @@ namespace ServerCommon.Mvc
             var asei = GetAccountSessionEssentialInfo();
             if (null == asei) return 0;
             return asei.AccountID;
+        }
+
+        protected void SetUACHeader(useraction_common_log uac)
+        {
+            httpcontext.Items[HTTPContextKey.UAC_Header] = uac;
+        }
+
+        protected useraction_common_log CreateLeaderUAC(long accidx, UserActionLogCode code)
+        {
+            useraction_common_log uac = new useraction_common_log(accidx, code);
+            SetUACHeader(uac);
+            uacloglist.Add(uac);
+            return uac;
         }
 
         /// <summary>
