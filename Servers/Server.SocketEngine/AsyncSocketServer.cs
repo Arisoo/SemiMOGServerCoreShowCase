@@ -23,26 +23,41 @@ namespace Server.SocketEngine
     public class AsyncSocketServer
     {
         private Socket? _listenSocket;
-        private readonly IAsyncSocketServerReceiver _receiver;
+        private readonly Func<Socket, BufferManager, AsyncSocket> _sessionFactory;
         private readonly BufferManager _bufferManager;
         private readonly SocketAsyncEventArgs _acceptArgs;
+        private volatile bool _isStopped = false;
 
-        public AsyncSocketServer(IAsyncSocketServerReceiver receiver, int initialBufferSize = 4096, int maxPreAllocated = 1000)
+
+        public AsyncSocketServer(Func<Socket, BufferManager, AsyncSocket> sessionFactory, int initialBufferSize = 4096, int maxPreAllocated = 1000)
         {
-            _receiver = receiver;
+            _sessionFactory = sessionFactory;
             _bufferManager = new BufferManager(maxPreAllocated, initialBufferSize);
 
             _acceptArgs = new SocketAsyncEventArgs();
-            _acceptArgs.Completed += (s, e) => ProcessAccept(e);
+            _acceptArgs.Completed += (s, e) => OnAcceptCompleted(e);
         }
 
         public void Start(int port, int backlog = 100)
         {
+            
+
             _listenSocket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
             _listenSocket.Bind(new IPEndPoint(IPAddress.Any, port));
             _listenSocket.Listen(backlog);
 
+
             StartAccept();
+        }
+
+        public void Stop()
+        {
+            _isStopped = true;
+            try
+            {
+                _listenSocket?.Close();
+            }
+            catch { }
         }
 
         private void StartAccept()
@@ -53,34 +68,47 @@ namespace Server.SocketEngine
             bool pending = _listenSocket?.AcceptAsync(_acceptArgs) ?? false;
             if (!pending)
             {
-                ProcessAccept(_acceptArgs);
+                OnAcceptCompleted(_acceptArgs);
             }
         }
 
-        private void ProcessAccept(SocketAsyncEventArgs e)
+        private void OnAcceptCompleted(SocketAsyncEventArgs e)
         {
-            if (e.SocketError == SocketError.Success && e.AcceptSocket != null)
+            // Accept 작업인지 검증 (안전 장치)
+            if (e.LastOperation == SocketAsyncOperation.Accept)
             {
-                accept_newclient_socket(e.AcceptSocket);
+                HandleAcceptedSocket(e);
             }
 
-            // 반복 호출
-            StartAccept();
+            // 다음 손님을 받기 위해 바통 터치
+            if (!_isStopped)
+            {
+                StartAccept();
+            }
         }
 
         // 내부 호출: 신규 클라이언트 소켓 생성 및 수신 등록
-        internal void accept_newclient_socket(Socket clientSocket)
+        internal void HandleAcceptedSocket(SocketAsyncEventArgs e)
         {
-            var asyncSocket = new AsyncSocket(clientSocket, _receiver, _bufferManager);
-            _receiver.OnNewSocket(asyncSocket);
+            try
+            {
+                if (e.SocketError == SocketError.Success && e.AcceptSocket != null)
+                {
+                    // 앞서 설계한 자식 세션 생성 (GatewaySession)
+                    var session = _sessionFactory(e.AcceptSocket, _bufferManager);
+                    session.OnNewSocket();
+                    session.StartReceive();
+                }
+            }
+            catch (Exception ex)
+            {
+                //Logger.LogError("Failed to create client session", ex);
+                try { e.AcceptSocket?.Close(); } catch { }
+            }
+            
 
-            start_receive(asyncSocket);
         }
 
-        // 내부 호출: 수신 시작
-        internal void start_receive(AsyncSocket socket)
-        {
-            socket.StartReceive();
-        }
+
     }
 }

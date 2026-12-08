@@ -12,11 +12,22 @@ namespace TCPIPFrontServer
     {
         static async Task Main(string[] args)
         {
-            //AsyncSocketServer
-            
-            while(true)
+            AsyncSocketServer server = new AsyncSocketServer(
+                (sock, buf) => new GatewaySession(sock, buf)
+                );
+            server.Start(9999);
+
+            Console.WriteLine($"server started - {DateTime.Now.ToString()}");
+            while (true)
             {
-                await Task.Delay(1000);
+                Console.WriteLine($"type exit [enter] to exit");
+                string cmd = Console.ReadLine();
+                if (cmd == "exit") 
+                { 
+                    Environment.Exit(0); 
+                    return; 
+                }
+                await Task.Delay(10);
             }
         }
     }

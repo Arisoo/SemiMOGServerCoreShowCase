@@ -11,10 +11,13 @@ namespace Server.SocketEngine
     // ==========================================
     // 3. AsyncSocket (동시 Read/Write/Close 보장)
     // ==========================================
-    public class AsyncSocket
+    public partial class AsyncSocket
     {
+        
+        private static long _globalSessionSequence = 0;
+        public long SessionId { get; }
+
         private Socket? _socket;
-        private readonly IAsyncSocketServerReceiver _receiver;
         private readonly BufferManager _bufferManager;
 
         private readonly SocketAsyncEventArgs _recvArgs;
@@ -27,10 +30,22 @@ namespace Server.SocketEngine
         private int _isSending = 0;
         private int _isClosed = 0;
 
-        public AsyncSocket(Socket socket, IAsyncSocketServerReceiver receiver, BufferManager bufferManager)
+        #region interface part AsyncSocket을 상속받은 실제 세션클래스가 구현해야함
+        public virtual void OnNewSocket()
         {
+        }
+        protected virtual void OnReceive(byte[] buffer, int offset, int count)
+        {
+        }
+        protected virtual void OnClose()
+        {
+        }
+        #endregion
+
+        public AsyncSocket(Socket socket, BufferManager bufferManager)
+        {
+            SessionId = Interlocked.Increment(ref _globalSessionSequence);
             _socket = socket;
-            _receiver = receiver;
             _bufferManager = bufferManager;
 
             // Recv SAEA 세팅
@@ -42,73 +57,6 @@ namespace Server.SocketEngine
             // Send SAEA 세팅
             _sendArgs = new SocketAsyncEventArgs();
             _sendArgs.Completed += OnIOCompleted;
-        }
-
-        public void StartReceive()
-        {
-            if (_isClosed == 1) return;
-
-            try
-            {
-                bool pending = _socket?.ReceiveAsync(_recvArgs) ?? false;
-                if (!pending)
-                {
-                    ProcessReceive(_recvArgs);
-                }
-            }
-            catch (Exception)
-            {
-                Close();
-            }
-        }
-
-        // 도메인 로직에서 호출 (Multi-thread safe)
-        public void PostSendAsync(byte[] data, int offset, int count)
-        {
-            if (_isClosed == 1) return;
-
-            // 보낼 데이터를 큐에 삽입
-            _sendQueue.Enqueue(new ArraySegment<byte>(data, offset, count));
-
-            // 경합 상태에서 단 하나의 스레드만 실제 전송 루틴에 진입하도록 제어
-            if (Interlocked.CompareExchange(ref _isSending, 1, 0) == 0)
-            {
-                FlushSendQueue();
-            }
-        }
-
-        private void FlushSendQueue()
-        {
-            if (_isClosed == 1) return;
-
-            if (_sendQueue.TryDequeue(out ArraySegment<byte> segment))
-            {
-                _sendArgs.SetBuffer(segment.Array, segment.Offset, segment.Count);
-
-                try
-                {
-                    bool pending = _socket?.SendAsync(_sendArgs) ?? false;
-                    if (!pending)
-                    {
-                        ProcessSend(_sendArgs);
-                    }
-                }
-                catch (Exception)
-                {
-                    Close();
-                }
-            }
-            else
-            {
-                // 보낼 데이터가 없음 -> Sending 플래그 해제
-                Interlocked.Exchange(ref _isSending, 0);
-
-                // 플래그를 내리는 도중 데이터가 추가로 인큐되었을 경우를 대비한 Double Check
-                if (!_sendQueue.IsEmpty && Interlocked.CompareExchange(ref _isSending, 1, 0) == 0)
-                {
-                    FlushSendQueue();
-                }
-            }
         }
 
         private void OnIOCompleted(object? sender, SocketAsyncEventArgs e)
@@ -127,36 +75,11 @@ namespace Server.SocketEngine
             }
         }
 
-        private void ProcessReceive(SocketAsyncEventArgs e)
-        {
-            if (e.BytesTransferred > 0 && e.SocketError == SocketError.Success)
-            {
-                // 수신 콜백 전달
-                _receiver.OnReceive(this, e.Buffer!, e.Offset, e.BytesTransferred);
 
-                // 반복 Receive
-                StartReceive();
-            }
-            else
-            {
-                Close();
-            }
-        }
-
-        private void ProcessSend(SocketAsyncEventArgs e)
-        {
-            if (e.SocketError == SocketError.Success)
-            {
-                // 다음 큐 데이터 처리
-                FlushSendQueue();
-            }
-            else
-            {
-                Close();
-            }
-        }
-
-        // 동시다발적 Close 호출 시에도 단 1회만 리소스 정리
+        /// <summary>
+        /// 해당 연결 종료 요청
+        ///     타계층에서 호출 가능
+        /// </summary>
         public void Close()
         {
             if (Interlocked.Exchange(ref _isClosed, 1) != 0)
@@ -177,7 +100,7 @@ namespace Server.SocketEngine
             _recvArgs.Dispose();
             _sendArgs.Dispose();
 
-            _receiver.OnClose(this);
+            OnClose();
         }
     }
 }

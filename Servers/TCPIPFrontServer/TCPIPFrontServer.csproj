@@ -13,4 +13,8 @@
     <ProjectReference Include="..\ServerCommon\ServerCommon.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Networks\" />
+  </ItemGroup>
+
 </Project>
