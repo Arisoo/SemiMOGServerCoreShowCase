@@ -14,7 +14,7 @@ namespace Server.SocketEngine
         ///     도메인등 실제 사용계층에서 호출 가능
         ///     Async 이지만 await 를 쓰라는건 아님!
         /// </summary>
-        /// <param name="data"></param>
+        /// <param name="data">당연히 보안처리 완료된 byte array 여야겠죠?</param>
         /// <param name="offset"></param>
         /// <param name="count"></param>
         public void PostSendAsync(byte[] data, int offset, int count)

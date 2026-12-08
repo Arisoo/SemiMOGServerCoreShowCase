@@ -37,6 +37,10 @@ namespace Server.SocketEngine
         protected virtual void OnReceive(byte[] buffer, int offset, int count)
         {
         }
+
+        /// <summary>
+        /// Close()를 호출하면 트리거 됨!
+        /// </summary>
         protected virtual void OnClose()
         {
         }

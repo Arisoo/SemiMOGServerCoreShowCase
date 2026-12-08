@@ -12,6 +12,7 @@ namespace TCPIPFrontServer
     {
         static async Task Main(string[] args)
         {
+
             AsyncSocketServer server = new AsyncSocketServer(
                 (sock, buf) => new GatewaySession(sock, buf)
                 );

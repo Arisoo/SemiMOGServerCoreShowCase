@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <Folder Include="Networks\" />
+    <Folder Include="UserClient\Requests\" />
   </ItemGroup>
 
 </Project>
