@@ -43,7 +43,7 @@ namespace BehindPeriodicServer.Workers
                     //  현재시각 이하인것들을 지우면 된다.
                     long expiredThreshold = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
-                    foreach (var tokenDb in ShardedRedisManager.GetAllTokenDbs())
+                    foreach (var tokenDb in LoginTokenShards.GetAllDbs())
                     {
                         // 1. 타임아웃 유저 ZSET에서 제거
                         //  TokenKeyPrefix 도 찾아 제거할 필요는 없다.

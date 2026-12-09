@@ -98,7 +98,8 @@ namespace BehindPeriodicServer
             CommonLogger.LogInformation($"Init-Connect Token-Redis-Shards");
 
 
-            await ShardedRedisManager.InitializeAsync(CommonLogger);
+            await LoginTokenShards.InitializeAsync(CommonLogger, ConfigHolder.logintokenredis_Dblists);
+            await IssueWaitingShards.InitializeAsync(CommonLogger, ConfigHolder.issuewaitingredis_Dblists);
 
             #endregion
 

@@ -158,7 +158,7 @@ namespace ServerCommon.CacheMediator
                 //
                 //  요청시 접근 순서는 발급순서 반대로 할것
 
-                var queueDb = ShardedRedisManager.GetIssueWaitingRedis(accidx);
+                var queueDb = IssueWaitingShards.GetIssueWaitingRedis(accidx);
 
                 // 요청 토큰키대기열에 있는가, 잇으면 주고 리턴
                 var rank = await queueDb.SortedSetRankAsync(WaitingZSetKey, loginToken);
@@ -183,7 +183,7 @@ namespace ServerCommon.CacheMediator
 
                     // 내 토큰으로 컨텐츠 티켓 발급 이미 발급 되었으면 주고 리턴
                     //  이때 처음으로 Token-Redis 에 접근함
-                    var logintokendb = ShardedRedisManager.GetLoginTokenRedis(accidx);
+                    var logintokendb = LoginTokenShards.GetLoginTokenRedis(accidx);
                     string tokenKey = $"{TokenKeyPrefix}{loginToken}";
                     var dest = await logintokendb.StringGetAsync(tokenKey);
                     if (!dest.HasValue)

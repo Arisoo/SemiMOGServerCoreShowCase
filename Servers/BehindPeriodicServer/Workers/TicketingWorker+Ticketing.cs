@@ -17,7 +17,7 @@ namespace BehindPeriodicServer.Workers
 
                 try
                 {
-                    foreach (var waitingDb in ShardedRedisManager.GetAllWaitingDbs())
+                    foreach (var waitingDb in IssueWaitingShards.GetAllDbs())
                     {
                         // 앞 노드에서 다 발급을 해버렸을 수도 있기에
                         currentSlots = Interlocked.Read(ref _availableSlots);
@@ -78,8 +78,8 @@ namespace BehindPeriodicServer.Workers
         private async Task<bool> GrantContentsTicketAsync(string loginToken)
         {
             long accidx = TokenManager.ExtractAccidx(loginToken);
-            var tokenDb = ShardedRedisManager.GetLoginTokenRedis(accidx);
-            var waitingDb = ShardedRedisManager.GetIssueWaitingRedis(accidx);
+            var tokenDb = LoginTokenShards.GetLoginTokenRedis(accidx);
+            var waitingDb = IssueWaitingShards.GetIssueWaitingRedis(accidx);
 
             // ① Token - Redis 세션 갱신(isCreatedContentsToken = true)
             string tokenKey = $"{TokenManager.TokenKeyPrefix}{loginToken}";

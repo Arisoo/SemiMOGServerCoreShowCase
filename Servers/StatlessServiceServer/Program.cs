@@ -88,6 +88,7 @@ namespace StatlessServiceServer
 
             #region 부가적인 자체 클래스들
 
+            
             // 발생한 예외는 호출측에서 받고 UnhandledExceptionEventHandler 로 빠지고, 프로세스는 종료됨
 
             CommonLogger.LogInformation($"Load Server and Service Configurations");
@@ -96,10 +97,19 @@ namespace StatlessServiceServer
 
             CommonLogger.LogInformation($"Init-Connect Token-Redis-Shards");
 
+            // 컨텐츠 담당 서버는 IssueRedis에 접근하면 안된다.
 
-            await ShardedRedisManager.InitializeAsync(CommonLogger);
+            await LoginTokenShards.InitializeAsync(CommonLogger, ConfigHolder.logintokenredis_Dblists);
 
             #endregion
+
+            // 실서비스 환경이거나 백그라운드 구동 감지 시 콘솔 Appender 제거
+            bool bdev = args.Contains("--debug") || Console.IsOutputRedirected || !Environment.UserInteractive;
+            if (!bdev)
+            {
+                ServerCommon.Log.LogConfigUtil.RemoveConsoleAppender("ConsoleAppender");
+            }
+
 
             await app.RunAsync();
 

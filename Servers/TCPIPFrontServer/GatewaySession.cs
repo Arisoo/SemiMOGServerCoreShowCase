@@ -15,7 +15,7 @@ namespace TCPIPFrontServer
     /// 이 객체가 클라이언트 연결 컨트롤러에 해당 된다.
     ///     재사용될 부분을 Server.SocketEngine.TypedPacketSession 으로 뺀다.
     /// </summary>
-    internal partial class GatewaySession : AsyncSocket
+    public partial class GatewaySession : AsyncSocket
     {
         public GatewaySession(Socket socket, BufferManager bufferManager) : base(socket, bufferManager) { }
 

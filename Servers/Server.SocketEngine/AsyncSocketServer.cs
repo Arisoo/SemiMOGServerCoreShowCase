@@ -38,12 +38,16 @@ namespace Server.SocketEngine
             _acceptArgs.Completed += (s, e) => OnAcceptCompleted(e);
         }
 
-        public void Start(int port, int backlog = 100)
+        
+        public void Start(int port, string ipaddress = "0.0.0.0", int backlog = 100)
         {
             
 
             _listenSocket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-            _listenSocket.Bind(new IPEndPoint(IPAddress.Any, port));
+            if("0.0.0.0" == ipaddress)
+                _listenSocket.Bind(new IPEndPoint(IPAddress.Any, port));
+            else
+                _listenSocket.Bind(new IPEndPoint(System.Net.IPAddress.Parse(ipaddress), port));
             _listenSocket.Listen(backlog);
 
 

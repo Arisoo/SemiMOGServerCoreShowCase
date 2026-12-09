@@ -130,8 +130,8 @@ namespace ServerCommon.CacheMediator
             string jsonString = JsonConvert.SerializeObject(node);
 
 
-            var logintokendb = ShardedRedisManager.GetLoginTokenRedis(accidx);
-            var queueDb = ShardedRedisManager.GetIssueWaitingRedis(accidx);
+            var logintokendb = LoginTokenShards.GetLoginTokenRedis(accidx);
+            var queueDb = IssueWaitingShards.GetIssueWaitingRedis(accidx);
 
             // 이 키는 login 이벤트에서만 쓰기/지우기를 한다.
             //  그리고 이 함수를 호출하는 login은 동일 계정에 대해선 일관성(동시에 1개만)을 유지해야 함
@@ -184,14 +184,13 @@ namespace ServerCommon.CacheMediator
         /// <returns></returns>
         public static async Task<AccountSessionNode?> ValidLogInTokenAsync(string loginToken, long contentsticket)
         {
+            // 컨텐츠 서버들이 접근하기에, IssueWaitingShards 에는 접근하면 안됨
+
             // 발급을 RedisContext에서 하니 decode도 여기서 한다.
             AccountSessionNode? node = null;
-
             long accidx = ExtractAccidx(loginToken);
-
-            var logintokendb = ShardedRedisManager.GetLoginTokenRedis(accidx);
-            var queueDb = ShardedRedisManager.GetIssueWaitingRedis(accidx);
-
+            var logintokendb = LoginTokenShards.GetLoginTokenRedis(accidx);
+            
             string tokenKey = $"{TokenKeyPrefix}{loginToken}";
 
             var dest = await logintokendb.StringGetAsync(tokenKey);
@@ -208,16 +207,14 @@ namespace ServerCommon.CacheMediator
             node.limitDT = DateTime.UtcNow.AddSeconds(tokenlimit_sec);
             
             // ActiveZSetKey 에서 먼저 연장
-            await queueDb.SortedSetAddAsync(
+            await logintokendb.SortedSetAddAsync(
                 ActiveZSetKey, accidx,
                 DateTimeOffset.UtcNow.AddSeconds(tokenlimit_sec).ToUnixTimeMilliseconds(),
                 When.Exists);
 
-
             string jsonString = JsonConvert.SerializeObject(node);
             await logintokendb.StringSetAsync(tokenKey, jsonString, expiry: updateTTL);
-
-            
+                        
             return node;
         }
     }

@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "TCPIPFrontServer": {
+      "commandName": "Project",
+      "commandLineArgs": "--debug"
+    }
+  }
+}
