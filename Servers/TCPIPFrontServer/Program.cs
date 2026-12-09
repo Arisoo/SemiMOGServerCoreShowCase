@@ -1,9 +1,11 @@
 ﻿using log4net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Server.SocketEngine;
 using ServerCommon;
 
@@ -26,6 +28,8 @@ namespace TCPIPFrontServer
             // systemd, alb healthcheck 용으로 초경량 aspnetcore 사용
             //  mvc, route 등 부가적인 등록을 안하면 된다.
             var builder = WebApplication.CreateBuilder(args);
+            var options = builder.Configuration.Get<ServerExecuteOptions>() ?? new ServerExecuteOptions();
+            builder.Services.Configure<ServerExecuteOptions>(builder.Configuration);
 
             // todo args 로 포트번호 받아서 처리하도록
             int port = 8080;
@@ -55,8 +59,7 @@ namespace TCPIPFrontServer
             CommonLogger.Info($"server started - {DateTime.Now.ToString()}");
 
             // 실서비스 환경이거나 백그라운드 구동 감지 시 콘솔 Appender 제거
-            bool bdev = args.Contains("--debug") || Console.IsOutputRedirected || !Environment.UserInteractive;
-
+            bool bdev = options.debug || Console.IsOutputRedirected || !Environment.UserInteractive;
             if (!bdev)
             {
                 ServerCommon.Log.LogConfigUtil.RemoveConsoleAppender("ConsoleAppender");

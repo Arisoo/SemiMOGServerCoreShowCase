@@ -1,6 +1,7 @@
 
 using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.Options;
 using Microsoft.OpenApi.Models;
 using Newtonsoft.Json.Converters;
 using ServerCommon;
@@ -17,6 +18,8 @@ namespace StatlessServiceServer
             AppDomain.CurrentDomain.UnhandledException += new UnhandledExceptionEventHandler(CrushReport.UnhandledException);
 
             var builder = WebApplication.CreateBuilder(args);
+            var options = builder.Configuration.Get<ServerExecuteOptions>() ?? new ServerExecuteOptions();
+            builder.Services.Configure<ServerExecuteOptions>(builder.Configuration);
 
             builder.Services.AddControllers();
 
@@ -104,7 +107,7 @@ namespace StatlessServiceServer
             #endregion
 
             // 실서비스 환경이거나 백그라운드 구동 감지 시 콘솔 Appender 제거
-            bool bdev = args.Contains("--debug") || Console.IsOutputRedirected || !Environment.UserInteractive;
+            bool bdev = options.debug || Console.IsOutputRedirected || !Environment.UserInteractive;
             if (!bdev)
             {
                 ServerCommon.Log.LogConfigUtil.RemoveConsoleAppender("ConsoleAppender");
