@@ -58,6 +58,9 @@ namespace AuthServer
 
             builder.Logging.AddLog4Net("log4net.config");
 
+            // linux systemd 제어기 사용
+            builder.Host.UseSystemd();
+
             var app = builder.Build();
 
             CommonLogger = app.Logger;
@@ -77,7 +80,7 @@ namespace AuthServer
             });
 
             app.UseRouting();
-            app.UseHealthChecks("/healthcheck");
+            app.UseHealthChecks("/healthcheck"); // 명시하면 미들웨어를 타지 않음, 그렇지 않으면 mvc controller로 구현하는식으로 감
 
             app.UseHttpLogging();
 
@@ -90,6 +93,8 @@ namespace AuthServer
             {
                 endpoints.MapControllers();
             });
+
+            
 
             #region 부가적인 자체 클래스들
 

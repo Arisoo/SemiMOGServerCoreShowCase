@@ -25,6 +25,7 @@ namespace BehindPeriodicServer
 
             //builder.WebHost.UseUrls($"http://*:{port}");
 
+            // behindperiodic 서버를 Active-Standby 이중화 활경우 ALB 헬스체 uri 가 필요, 그래서 aspnetcore app으로 작성
             builder.Services.AddHealthChecks();
 
             builder.Services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();

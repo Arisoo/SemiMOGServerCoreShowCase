@@ -1,8 +1,11 @@
 ﻿using log4net;
-using log4net.Config;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Server.SocketEngine;
 using ServerCommon;
-using System.Reflection;
 
 // tcpip 연결유지형으로 룸매칭을 중계하는 Gateway 형 서버
 //  이 서버군에선 size, jsongstring 구조를 사용
@@ -16,30 +19,33 @@ namespace TCPIPFrontServer
     {
         public static readonly ILog CommonLogger = LogManager.GetLogger("CommonLogger");
 
-        private static void InitLogger()
-        {
-            var logRepo = LogManager.GetRepository(Assembly.GetEntryAssembly()!);
-            var configFile = new FileInfo(Path.Combine(AppContext.BaseDirectory, "log4net.config"));
-
-            if (!configFile.Exists)
-            {
-                Console.WriteLine($"[Error] log4net config file not found: {configFile.FullName}");
-                return;
-            }
-
-            // 설정 파일 로드 (Watch = true: 실행 중 xml 수정 시 실시간 반영)
-            XmlConfigurator.Configure(logRepo, configFile);
-
-            // 프로세스 강제 종료(SIGINT, Ctrl+C 등) 시에도 로그 파일 버퍼를 비우도록 핸들러 등록
-            AppDomain.CurrentDomain.ProcessExit += (_, _) => LogManager.Shutdown();
-        }
         static async Task Main(string[] args)
         {
             AppDomain.CurrentDomain.UnhandledException += new UnhandledExceptionEventHandler(CrushReport.UnhandledException);
 
-            // mainlogger, SuperWebSocket을 쓰면 ConfigureLogging에서 오는 loggingBuilder.AddLog4Net() 이지만,
-            //  여긴 pure netcore console app 이니
-            InitLogger();
+            // systemd, alb healthcheck 용으로 초경량 aspnetcore 사용
+            //  mvc, route 등 부가적인 등록을 안하면 된다.
+            var builder = WebApplication.CreateBuilder(args);
+
+            // todo args 로 포트번호 받아서 처리하도록
+            int port = 8080;
+            builder.WebHost.ConfigureKestrel(options =>
+            {                
+                options.ListenAnyIP(port);
+            });
+
+            // HealthCheck 서비스 등록 (MVC 의존성 X)
+            builder.Services.AddHealthChecks();
+            // linux systemd 제어기 사용
+            builder.Host.UseSystemd();
+
+            builder.Logging.AddLog4Net("log4net.config");
+
+            var app = builder.Build();
+
+            // ALB HealthCheck 엔드포인트 매핑            
+            //  이걸 써야 미들웨어 거치지 않고 처리가 되어서 간결해지고 빨리 짐
+            app.UseHealthChecks("/healthcheck");
 
             AsyncSocketServer server = new AsyncSocketServer(
                 (sock, buf) => new GatewaySession(sock, buf)
@@ -56,17 +62,7 @@ namespace TCPIPFrontServer
                 ServerCommon.Log.LogConfigUtil.RemoveConsoleAppender("ConsoleAppender");
             }
 
-            while (true)
-            {
-                Console.WriteLine($"type exit [enter] to exit");
-                string cmd = Console.ReadLine();
-                if (cmd == "exit") 
-                { 
-                    Environment.Exit(0); 
-                    return; 
-                }
-                await Task.Delay(10);
-            }
+            await app.RunAsync();
         }
     }
 }
