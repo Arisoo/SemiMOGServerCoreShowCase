@@ -7,19 +7,24 @@
 		<Nullable>enable</Nullable>
 	</PropertyGroup>
 
+	
 	<ItemGroup>
 		<ProjectReference Include="..\..\Common\Common.csproj" />
+		<ProjectReference Include="..\Server.Network.GRPC\Server.Network.GRPC.csproj" />
 		<ProjectReference Include="..\Server.SocketEngine\Server.SocketEngine.csproj" />
 		<ProjectReference Include="..\ServerCommon\ServerCommon.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<Folder Include="Networks\" />
-	</ItemGroup>
-
-	<ItemGroup>
 		<PackageReference Include="AWSSDK.S3" Version="4.1.2" />
 		<PackageReference Include="Dapper" Version="2.1.89" />
+		<PackageReference Include="Google.Protobuf" Version="3.37.0" />
+		<PackageReference Include="Grpc.Net.Client" Version="2.85.0" />
+		<PackageReference Include="Grpc.Net.ClientFactory" Version="2.85.0" />
+		<PackageReference Include="Grpc.Tools" Version="2.86.0">
+		  <PrivateAssets>all</PrivateAssets>
+		  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
 		<PackageReference Include="Microsoft.Extensions.Configuration" Version="8.0.0" />
 		<PackageReference Include="Microsoft.Extensions.Hosting.Systemd" Version="8.0.1" />
 		<PackageReference Include="Microsoft.Extensions.Logging" Version="8.0.1" />
