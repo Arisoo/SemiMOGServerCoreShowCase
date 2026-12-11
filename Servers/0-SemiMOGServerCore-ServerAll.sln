@@ -23,6 +23,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Auth.Server", "Auth.Server\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TCPIPFrontServer", "TCPIPFrontServer\TCPIPFrontServer.csproj", "{A6E70F17-6283-4920-8D3B-4AFB9A8171D0}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RoomServer", "RoomServer\RoomServer.csproj", "{BA9EC6E3-F28A-415B-B6F7-75BA7C921793}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -57,6 +59,10 @@ Global
 		{A6E70F17-6283-4920-8D3B-4AFB9A8171D0}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A6E70F17-6283-4920-8D3B-4AFB9A8171D0}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A6E70F17-6283-4920-8D3B-4AFB9A8171D0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BA9EC6E3-F28A-415B-B6F7-75BA7C921793}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BA9EC6E3-F28A-415B-B6F7-75BA7C921793}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BA9EC6E3-F28A-415B-B6F7-75BA7C921793}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BA9EC6E3-F28A-415B-B6F7-75BA7C921793}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -69,6 +75,7 @@ Global
 		{9333F7AF-0B33-44A4-8DC5-4F57469A4AFB} = {C8D5274F-AC00-46C7-1F8D-E88E81087A52}
 		{052E16BD-F1DD-AF8E-A531-F637E2EE0957} = {EFEC0BE4-572B-4F30-A553-A6B49DB620F7}
 		{A6E70F17-6283-4920-8D3B-4AFB9A8171D0} = {EFEC0BE4-572B-4F30-A553-A6B49DB620F7}
+		{BA9EC6E3-F28A-415B-B6F7-75BA7C921793} = {EFEC0BE4-572B-4F30-A553-A6B49DB620F7}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {9AA1F6D9-5794-4A89-9AE4-ADBF9D9737C0}

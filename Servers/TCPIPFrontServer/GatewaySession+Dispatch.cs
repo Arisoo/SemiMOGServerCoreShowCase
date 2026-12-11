@@ -8,6 +8,7 @@ using ServerCommon.DBMediator.Models;
 using ServerCommon.Log;
 using System;
 using System.Buffers.Binary;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -18,6 +19,17 @@ namespace TCPIPFrontServer
 {
     public partial class GatewaySession : AsyncSocket
     {
+        // 허용 패킷을 매번 추가하지 않을려면
+        //  request_start = 100, request_end = 50 000 000 , response_start = 60 000 000 , response_end = 999 999 999 형태를 취해 범위로 검사
+        //// [정적 캐시] 클라이언트가 보낼 수 있는 합법적인 패킷(C2S)만 모아둔 불변 화이트리스트
+        //// .NET 8 FrozenSet: Zero-Allocation, 초고속 O(1) 검색 보장
+        //private static readonly FrozenSet<PacketType> AllowedClientPackets = new[]
+        //{
+        //    PacketType.CheckInMatchingWorldRequest,
+        //    PacketType.QueueMatchingRequest,
+        //}.ToFrozenSet();
+
+
         private async Task ProcessQueueLoopAsync()
         {
             try
@@ -57,13 +69,20 @@ namespace TCPIPFrontServer
                 DispatchReturnTuple? rtobj = null;
 
                 // -------------------------------------------------------------
-                // [1단계: 사전 검증] 정의되지 않은 패킷은 즉시 차단 (Redis 안 탐)
+                // [1단계: 사전 검증] '미정의 패킷'과 'Response 패킷' 차단!
                 // -------------------------------------------------------------
-                if (!Enum.IsDefined(typeof(PacketType), packetType))
+                //if (!AllowedClientPackets.Contains(packetType))
+                //{
+                //    // 정의되지 않았거나, 서버 전용(Response 등) 패킷을 쐈다면 즉시 차단
+                //    Close();
+                //    return;
+                //}
+                if (packetType <= PacketType.Client_Range_Start || packetType >= PacketType.Client_Range_End)
                 {
                     Close();
                     return;
                 }
+
 
                 // -------------------------------------------------------------
                 // [2단계: 세션 및 토큰 갱신]

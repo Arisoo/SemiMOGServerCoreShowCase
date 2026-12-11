@@ -12,6 +12,8 @@ using ServerCommon;
 //  이 서버군에선 size, jsongstring 구조를 사용
 //      이 서버군을 Websocket(SuperSocket 추천, HTTP 롱폴링은 비추)을 쓰는 예제는 배제
 //  룸서버군에선 c/c++ struct marshalable MemoryPackable 패키지 사용
+//  이 서버는 SAEA tcpip 구현 예제입니다.
+//  성능보다는 호환성(웹)과 구현편의성을 추구한다면 SuperWebSocket을 사용하세요.
 
 namespace TCPIPFrontServer
 {

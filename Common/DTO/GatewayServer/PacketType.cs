@@ -8,10 +8,19 @@ namespace Common.DTO.GatewayServer
     {
         Unknown = 0,
         CommonErrorResponse,
-        CheckInMatchingWorldRequest,
-        CheckInMatchingWorldResponse,
 
+        Client_Range_Start = 100000,
+        
+        CheckInMatchingWorldRequest,
         QueueMatchingRequest,
+
+        Client_Range_End = 100000000,
+
+        Server_Range_Start = 200000000,
+
+        CheckInMatchingWorldResponse,
         QueueMatchingResponse,
+
+        Server_Range_End = 900000000,
     }
 }
