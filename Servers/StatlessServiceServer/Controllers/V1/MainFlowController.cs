@@ -33,7 +33,9 @@ namespace StatlessServiceServer.Controllers.V1
                 var asei = GetAccountSessionEssentialInfo();
                 var gamedbinfo = ConfigHolder.GetAccountPropDBInfo(asei.gamedbid);
 
-                // 모든 자산을 db로 부터 가져와 건네준다.                
+                // 모든 자산을 db로 부터 가져와 건네준다.
+                //  한번에 다 보내기에 많은 자산은 요약 정보만 건네주고, 추후 클라이언트가 요청한다
+                //  GetInventoryRequest(pageno), GetStashRequest(stashid) 식으로
                 using (var db = new GameDBContext(gamedbinfo.primedbconnectionstring))
                 using(var tran = await db.BeginTranAsync(System.Data.IsolationLevel.ReadCommitted))
                 {

@@ -1,0 +1,35 @@
+﻿using Common.DTO.GatewayServer;
+using ServerCommon.CacheMediator;
+using ServerCommon.DBMediator.Models;
+using ServerCommon.Log;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace TCPIPFrontServer.UserClient.Requests
+{
+    public static class QueueMatching
+    {
+        public static async Task<DispatchReturnTuple> ProcessAsync(GatewaySession session, string body, List<useraction_common_log> uacloglist)
+        {
+            DispatchReturnTuple rtobj = new DispatchReturnTuple();
+            rtobj.preValidToken = true;
+            rtobj.response = new QueueMatchingResponse();
+            rtobj.resPacketType = (int)Common.DTO.GatewayServer.PacketType.QueueMatchingResponse;
+            var request = Newtonsoft.Json.JsonConvert.DeserializeObject<QueueMatchingRequest>(body);
+
+            useraction_common_log uac = new useraction_common_log(session.accountSessionNode.accidx);
+            uac.act_code = (int)UserActionLogCode.Matching_Queue;
+            uac.act_code_name = UserActionLogCode.Matching_Queue.ToString();
+            //uac.reasoninfo = 
+            uacloglist.Add(uac);
+
+            // matchmaker에게 전달한다.
+
+            return rtobj;
+        }
+    }
+    
+}

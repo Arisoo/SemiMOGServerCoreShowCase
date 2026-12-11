@@ -55,7 +55,7 @@ namespace AuthServer.Middleware
                 await m_next(context);
 
                 // 로깅등의 사후 처리를 진행, 만일 로깅만 하는 경우라면 분기 조차도 검증, 대기 완료 필요 없다.
-                if (context.Items.ContainsKey(HTTPContextKey.UAC_LogOK)) LoggingOnHTTPContext.PostFuncAsync(context, env, Program.CommonLogger);
+                if (context.Items.ContainsKey(HTTPContextKey.UAC_LogOK)) _ = LoggingHelper.PostFuncAsync(context, Program.CommonLogger);
 
             }
             catch (Exception e)

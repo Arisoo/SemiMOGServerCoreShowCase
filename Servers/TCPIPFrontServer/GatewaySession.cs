@@ -1,5 +1,8 @@
-﻿using Org.BouncyCastle.Asn1.X509;
+﻿using Common.DTO;
+using Microsoft.Extensions.Logging;
+using Org.BouncyCastle.Asn1.X509;
 using Server.SocketEngine;
+using ServerCommon.CacheMediator;
 using System;
 using System.Buffers.Binary;
 using System.Collections.Concurrent;
@@ -7,26 +10,55 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net.Sockets;
 using System.Text;
+using System.Threading.Channels;
 using System.Threading.Tasks;
 
 namespace TCPIPFrontServer
 {
+    public partial class DispatchReturnTuple
+    {
+        public bool preValidToken { get; set; }
+        public int resPacketType {  get; set; }
+        public ResponseBase response { get; set; }
+    }
     /// <summary>
     /// 이 객체가 클라이언트 연결 컨트롤러에 해당 된다.
     ///     재사용될 부분을 Server.SocketEngine.TypedPacketSession 으로 뺀다.
     /// </summary>
     public partial class GatewaySession : AsyncSocket
     {
-        public GatewaySession(Socket socket, BufferManager bufferManager) : base(socket, bufferManager) { }
+        public AccountSessionNode? accountSessionNode;
 
-        private long _lastRedisRefreshTime;
+        public GatewaySession(Socket socket, BufferManager bufferManager, ILogger logger) : base(socket, bufferManager, logger) 
+        {
+            // OnReceive(단일 Writer) -> ProcessQueueLoopAsync(단일 Reader)
+            _packetChannel = Channel.CreateUnbounded<(int type, string body)>(new UnboundedChannelOptions
+            {
+                SingleWriter = true,
+                SingleReader = true
+            });
+
+            // 세션 생성 즉시 비동기 디스패치 루프 가동 Fire-and-Forget(실행만 시켜두고 결과는 기다리지 않음)
+            _ = ProcessQueueLoopAsync();
+        }
+
+        public long _lastRecvTime;
+        public long _lastRedisRefreshTime;
+        private const long RedisRefreshGapMS = 10 * 1000;
 
         // 1. 패킷 누적용 내부 버퍼 (최대 수용 크기: 예 64KB)
         private const int HeaderSize = 8; // int size(4) + int type(4)
-        private const int MaxPacketSize = 1024 * 64; // 비정상적인 거대 패킷 차단용 (64KB), 요청중 제일 큰 크기의 3배 정도로 충분히 할당
+        private const int MaxPacketSize = 1024 * 64; // 1개의 최대 크기
 
-        private readonly byte[] _accumBuffer = new byte[MaxPacketSize];
+        private const int MaxNagledPacketCount = 10;
+        /// <summary>
+        /// 여러개가 뭉쳐 올수 있기에 몇배수 정도 해둔다.
+        /// </summary>
+        private readonly byte[] _accumBuffer = new byte[MaxPacketSize * MaxNagledPacketCount];
         private int _dataSize = 0; // 현재 버퍼에 누적된 유효 바이트 수
+
+        // [핵심] 순서 보장을 위한 세션 전용 비동기 채널 (Unbounded, 1:1 통신 최적화)
+        private readonly Channel<(int type, string body)> _packetChannel;
 
         public override void OnNewSocket()
         {
@@ -34,27 +66,15 @@ namespace TCPIPFrontServer
         }
 
         protected override void OnReceive(byte[] buffer, int offset, int count)
-        {
-            // size, type, jsongstring-with-aes-base64 단위로 어셈블/디스어셈블해서 dispatch 함
-
-            // state에 따라 부가적인 일
-            //  CheckIn 시 처음으로 보낸 sessionkey+contentskey를 멤버로 가지고 있다가, OnReceive가 발생시 일정시간마다 Redis에서 validation and inc TTL 을 수행
-            //      2개의 키는 크기 때문에, 연결유지형인걸 활용 진입요청(CheckIn)에서 세션이 들고 있는다.
-            //sample code
-            //long now = Environment.TickCount64;
-            //// 마지막 갱신 후 60초가 지난 경우에만 Redis 갱신
-            //if (now - _lastRedisRefreshTime > 60_000)
-            //{
-            //    _lastRedisRefreshTime = now;
-            //    _redisClient.KeyExpireAsync($"session:{this.UserId}", TimeSpan.FromMinutes(30));
-            //}
-
+        {            
             // [오버플로우 방어]: 수신된 데이터가 누적 버퍼를 초과하면 해킹/비정상으로 간주하고 연결 종료
-            if (_dataSize + count > MaxPacketSize)
+            if (_dataSize + count > _accumBuffer.Length)
             {
                 Close();
                 return;
             }
+
+            _lastRecvTime = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
             // [1] 방금 수신된 바이트들을 누적 버퍼 꼬리에 이어 붙임
             Buffer.BlockCopy(buffer, offset, _accumBuffer, _dataSize, count);
@@ -102,8 +122,9 @@ namespace TCPIPFrontServer
                         _accumBuffer.AsSpan(processedOffset + HeaderSize, bodyLength));
                 }
 
-                // 실제 비즈니스 요청 파생 (Dispatch)
-                Dispatch(packetType, body);
+                // await 하지 않고 채널 큐에 즉시 밀어 넣음 (Non-blocking, 0ms 즉시 반환)
+                // 실제 await DispatchAsync는 백그라운드 태스크에서 순서대로 하나씩 처리됨!
+                _packetChannel.Writer.TryWrite((packetType, body));
 
                 // 파싱한 만큼 읽기 위치 전진
                 processedOffset += packetSize;

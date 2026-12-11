@@ -13,4 +13,13 @@ namespace Common.DTO.GatewayServer
     public partial class CheckInMatchingWorldResponse : ResponseBase
     {
     }
+
+    public partial class QueueMatchingRequest
+    {
+
+    }
+
+    public partial class QueueMatchingResponse : ResponseBase
+    {
+    }
 }

@@ -69,7 +69,7 @@ namespace StatlessServiceServer.Middleware
                 await m_next(context);
 
                 // 로깅등의 사후 처리를 진행
-                if (context.Items.ContainsKey(HTTPContextKey.UAC_LogOK)) LoggingOnHTTPContext.PostFuncAsync(context, env, Program.CommonLogger);
+                if (context.Items.ContainsKey(HTTPContextKey.UAC_LogOK)) _ = LoggingHelper.PostFuncAsync(context, Program.CommonLogger);
             }
             catch(SessionExpireException e)
             {

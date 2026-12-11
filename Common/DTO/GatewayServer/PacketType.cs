@@ -7,6 +7,11 @@ namespace Common.DTO.GatewayServer
     public enum PacketType
     {
         Unknown = 0,
-        CheckInMatchingWorld,
+        CommonErrorResponse,
+        CheckInMatchingWorldRequest,
+        CheckInMatchingWorldResponse,
+
+        QueueMatchingRequest,
+        QueueMatchingResponse,
     }
 }

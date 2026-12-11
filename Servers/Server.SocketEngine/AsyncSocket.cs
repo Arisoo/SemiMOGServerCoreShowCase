@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.Extensions.Logging;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,7 +14,9 @@ namespace Server.SocketEngine
     // ==========================================
     public partial class AsyncSocket
     {
-        
+        protected ILogger CommonLogger;
+
+
         private static long _globalSessionSequence = 0;
         public long SessionId { get; }
 
@@ -46,8 +49,9 @@ namespace Server.SocketEngine
         }
         #endregion
 
-        public AsyncSocket(Socket socket, BufferManager bufferManager)
+        public AsyncSocket(Socket socket, BufferManager bufferManager, ILogger logger)
         {
+            CommonLogger = logger;
             SessionId = Interlocked.Increment(ref _globalSessionSequence);
             _socket = socket;
             _bufferManager = bufferManager;

@@ -1,4 +1,5 @@
 ﻿using MemoryPack;
+using Microsoft.Extensions.Logging;
 using System.Net;
 using System.Net.Sockets;
 
@@ -28,9 +29,11 @@ namespace Server.SocketEngine
         private readonly SocketAsyncEventArgs _acceptArgs;
         private volatile bool _isStopped = false;
 
+        private ILogger CommonLogger;
 
-        public AsyncSocketServer(Func<Socket, BufferManager, AsyncSocket> sessionFactory, int initialBufferSize = 4096, int maxPreAllocated = 1000)
+        public AsyncSocketServer(Func<Socket, BufferManager, AsyncSocket> sessionFactory, ILogger cl, int initialBufferSize = 4096, int maxPreAllocated = 1000)
         {
+            CommonLogger = cl;
             _sessionFactory = sessionFactory;
             _bufferManager = new BufferManager(maxPreAllocated, initialBufferSize);
 

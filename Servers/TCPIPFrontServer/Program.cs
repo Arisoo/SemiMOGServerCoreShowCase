@@ -1,5 +1,4 @@
-﻿using log4net;
-using Microsoft.AspNetCore.Builder;
+﻿using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,7 +18,7 @@ namespace TCPIPFrontServer
     
     internal class Program
     {
-        public static readonly ILog CommonLogger = LogManager.GetLogger("CommonLogger");
+        public static ILogger CommonLogger;
 
         static async Task Main(string[] args)
         {
@@ -47,16 +46,18 @@ namespace TCPIPFrontServer
 
             var app = builder.Build();
 
+            CommonLogger = app.Logger;
+
             // ALB HealthCheck 엔드포인트 매핑            
             //  이걸 써야 미들웨어 거치지 않고 처리가 되어서 간결해지고 빨리 짐
             app.UseHealthChecks("/healthcheck");
 
             AsyncSocketServer server = new AsyncSocketServer(
-                (sock, buf) => new GatewaySession(sock, buf)
+                (sock, buf) => new GatewaySession(sock, buf, Program.CommonLogger),Program.CommonLogger
                 );
             server.Start(9999);
 
-            CommonLogger.Info($"server started - {DateTime.Now.ToString()}");
+            CommonLogger.LogInformation($"server started - {DateTime.Now.ToString()}");
 
             // 실서비스 환경이거나 백그라운드 구동 감지 시 콘솔 Appender 제거
             bool bdev = options.debug || Console.IsOutputRedirected || !Environment.UserInteractive;

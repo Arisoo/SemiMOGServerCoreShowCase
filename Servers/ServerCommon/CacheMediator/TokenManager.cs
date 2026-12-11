@@ -182,13 +182,13 @@ namespace ServerCommon.CacheMediator
         /// </summary>
         /// <param name="loginToken"></param>
         /// <returns></returns>
-        public static async Task<AccountSessionNode?> ValidLogInTokenAsync(string loginToken, long contentsticket)
+        public static async Task<AccountSessionNode?> ValidLogInTokenAsync(string loginToken, long contentsticket, long srcaccidx = 0)
         {
             // 컨텐츠 서버들이 접근하기에, IssueWaitingShards 에는 접근하면 안됨
 
             // 발급을 RedisContext에서 하니 decode도 여기서 한다.
             AccountSessionNode? node = null;
-            long accidx = ExtractAccidx(loginToken);
+            long accidx = srcaccidx != 0 ? srcaccidx : ExtractAccidx(loginToken);
             var logintokendb = LoginTokenShards.GetLoginTokenRedis(accidx);
             
             string tokenKey = $"{TokenKeyPrefix}{loginToken}";
