@@ -15,7 +15,7 @@ namespace RoomMaker
     {
 
         public override async Task<CreateRoomResponse> CreateRoom(CreateRoomRequest request, ServerCallContext context)
-        {
+        {            
             // 서버 셧다운 중에는 신규 매치 요청을 거부
             if (_lifetime.ApplicationStopping.IsCancellationRequested)
             {

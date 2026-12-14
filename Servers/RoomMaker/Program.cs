@@ -18,7 +18,7 @@ namespace RoomMaker
 
         public static async Task Main(string[] args)
         {
-
+            AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
             AppDomain.CurrentDomain.UnhandledException += new UnhandledExceptionEventHandler(CrushReport.UnhandledException);
 
             // systemd, alb healthcheck 용으로 초경량 aspnetcore 사용

@@ -1,27 +1,37 @@
 ﻿using Grpc.Core;
-using Server.Network.Grpc;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Server.Network.Grpc;
 using System.Collections.Concurrent;
 using System.Threading.Channels;
 
 namespace MatchMaker;
 
-public class MatchMakerServiceImpl : MatchService.MatchServiceBase
+/// <summary>
+/// 의존성 컨테이너에 추가하고, 실제 큐처리기는 IBackgroundService 상속받고 Execute에서 MatchMakerServiceImpl 을 주입받기
+/// </summary>
+public partial class MatchMakerServiceImpl : MatchService.MatchServiceBase
 {
     // GatewayId -> Outgoing Channel
     private static readonly ConcurrentDictionary<string, ChannelWriter<MatchFindNotification>> GatewaySessions = new();
 
-    // 1. Gateway 연결 세션 유지
+    // 1. Gateway 연결 세션 유지, Bidi Streaming[양방향 스트리밍(Bidirectional Streaming, Bidi Streaming] 파이프라인    
     public override async Task SubscribeGatewaySession(
         IAsyncStreamReader<GatewayNotificationAck> requestStream,
         IServerStreamWriter<MatchFindNotification> responseStream,
         ServerCallContext context)
     {
-        var gatewayId = context.RequestHeaders.GetValue("gateway-id") ?? Guid.NewGuid().ToString();
+        // Gateway가 헤더로 넘긴 ID 추출 (헤더가 없으면 에러 처리)
+        var gatewayId = context.RequestHeaders.GetValue("gateway-id");
+        if (string.IsNullOrEmpty(gatewayId))
+        {
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "Metadata 'gateway-id'가 누락되었습니다."));
+        }
         var channel = Channel.CreateUnbounded<MatchFindNotification>(new UnboundedChannelOptions { SingleReader = true });
 
         GatewaySessions[gatewayId] = channel.Writer;
 
+        // 송신 루프 파생
         var writerTask = Task.Run(async () =>
         {
             await foreach (var noti in channel.Reader.ReadAllAsync(context.CancellationToken))
@@ -32,8 +42,11 @@ public class MatchMakerServiceImpl : MatchService.MatchServiceBase
 
         try
         {
-            // Read keep-alive/ACK
-            await foreach (var _ in requestStream.ReadAllAsync(context.CancellationToken)) { }
+            // 수신 루프, gateway -> MatchMaker로는 QueueMatch 처럼 RPC 호출이 된다.
+            //  따라서 여기선 종료나 asyncrounous 헬스체크만 감지한다.
+            await foreach (var _ in requestStream.ReadAllAsync(context.CancellationToken)) 
+            {
+            }
         }
         catch (OperationCanceledException) { }
         finally
@@ -44,12 +57,36 @@ public class MatchMakerServiceImpl : MatchService.MatchServiceBase
         }
     }
 
+    #region RPC parts
+
     public override Task<QueueMatchResponse> QueueMatch(QueueMatchRequest request, ServerCallContext context)
     {
-        // 큐 진입 로직 수행...
+        // [방법 1] Proto Message 필드에서 취득
+        var gatewayId = request.GatewayId;
+
+        // [방법 2] Header Metadata에서 취득 (Proto 필드가 비어있을 경우 Fallback)
+        if (string.IsNullOrEmpty(gatewayId))
+        {
+            gatewayId = context.RequestHeaders.GetValue("gateway-id");
+        }
+
+        // 1) Gateway 식별자 검증
+        if (string.IsNullOrEmpty(gatewayId))
+        {
+            return Task.FromResult(new QueueMatchResponse
+            {
+                IsQueued = false,
+                Message = "Gateway 식별 불가: gateway_id 누락"
+            });
+        }
+
+        // todo 큐 진입 로직 수행...
         return Task.FromResult(new QueueMatchResponse { IsQueued = true, Message = "Queued" });
     }
 
+    #endregion
+
+    #region Fire-Forget 통보 파츠
     // 2. 매칭 성공 시 이벤트 핸들러: Gateway들로 Push (No await / Just Pushing)
     public void NotifyMatchFound(string gatewayId, MatchFindNotification notification)
     {
@@ -59,4 +96,5 @@ public class MatchMakerServiceImpl : MatchService.MatchServiceBase
             writer.TryWrite(notification);
         }
     }
+    #endregion
 }

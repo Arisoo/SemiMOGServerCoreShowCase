@@ -16,7 +16,7 @@ namespace RoomServer
 
         public static async Task Main(string[] args)
         {
-
+            AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
             AppDomain.CurrentDomain.UnhandledException += new UnhandledExceptionEventHandler(CrushReport.UnhandledException);
 
             // systemd, alb healthcheck 용으로 초경량 aspnetcore 사용
@@ -66,7 +66,7 @@ namespace RoomServer
             }).ConfigurePrimaryHttpMessageHandler(() => httpHandler);
 
             // 2. 연결 관리 및 Bidi 세션을 유지하는 BackgroundService 등록
-            builder.Services.AddHostedService<RoomToMakerWorker>();
+            builder.Services.AddHostedService<RoomMakerReceiver>();
 
             var app = builder.Build();
 

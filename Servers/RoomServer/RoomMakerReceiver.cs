@@ -6,10 +6,10 @@ using Server.Network.Grpc;
 
 namespace RoomServer;
 
-public class RoomToMakerWorker(
+public class RoomMakerReceiver(
     Health.HealthClient healthClient,
     RoomMakerService.RoomMakerServiceClient roomMakerClient,
-    ILogger<RoomToMakerWorker> logger) : BackgroundService
+    ILogger<RoomMakerReceiver> logger) : BackgroundService
 {
     private readonly string _roomId = $"{Guid.NewGuid().ToString()}";
 
@@ -76,9 +76,14 @@ public class RoomToMakerWorker(
         {
             if (msg.PayloadCase == MakerToRoomMessage.PayloadOneofCase.CreateRoomAsk)
             {
+                // todo 실제 방생성 처리기를 통해 처리한다. 
                 logger.LogInformation("[Room] CreateRoomAsk 수신: MatchId={MatchId}", msg.CreateRoomAsk.MatchId);
 
+                string roomKey = Guid.NewGuid().ToString();
+
                 // 방 인스턴스 생성 처리 후 응답 전송
+                //  룸서버가 client에 대해 리스닝하고 있는 ip, port를 실어준다. alb로 맵핑되어 있으면 alb정보를
+                //      룸서버는 alb로 로드밸런싱되는게 아니니 주의, RoomMaker 가 로드밸런싱 함
                 await call.RequestStream.WriteAsync(new RoomToMakerMessage
                 {
                     CorrelationId = msg.CorrelationId,
@@ -87,7 +92,7 @@ public class RoomToMakerWorker(
                         Success = true,
                         RoomIp = "127.0.0.1",
                         RoomPort = 7777,
-                        RoomToken = Guid.NewGuid().ToString()
+                        RoomToken = roomKey
                     }
                 }, ct);
             }

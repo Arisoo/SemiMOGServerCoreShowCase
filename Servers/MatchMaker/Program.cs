@@ -1,10 +1,13 @@
+using Grpc.Health.V1;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Server.Network.Grpc;
 using Server.SocketEngine;
 using ServerCommon;
 
@@ -18,7 +21,7 @@ namespace MatchMaker
 
         public static async Task Main(string[] args)
         {
-
+            AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
             AppDomain.CurrentDomain.UnhandledException += new UnhandledExceptionEventHandler(CrushReport.UnhandledException);
 
             // systemd, alb healthcheck 용으로 초경량 aspnetcore 사용
@@ -31,7 +34,10 @@ namespace MatchMaker
             int port = 12001;
             builder.WebHost.ConfigureKestrel(options =>
             {
-                options.ListenAnyIP(port);
+                options.ListenAnyIP(port, listenOptions =>
+                {
+                    listenOptions.Protocols = HttpProtocols.Http2;
+                });
             });
 
             // HealthCheck 서비스 등록 (MVC 의존성 X)
@@ -41,7 +47,38 @@ namespace MatchMaker
 
             builder.Logging.AddLog4Net("log4net.config");
 
+            // 1. gRPC 서버 및 자체 헬스체크 등록
+            builder.Services.AddGrpc();
+            builder.Services.AddGrpcHealthChecks()
+                .AddCheck("MatchMaker", () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy());
+            builder.Services.AddSingleton<MatchMakerServiceImpl>();
+
+            // 2. HTTP/2 KeepAlive Handler
+            var httpHandler = new SocketsHttpHandler
+            {
+                PooledConnectionIdleTimeout = Timeout.InfiniteTimeSpan,
+                KeepAlivePingDelay = TimeSpan.FromSeconds(15),
+                KeepAlivePingTimeout = TimeSpan.FromSeconds(5),
+                EnableMultipleHttp2Connections = true
+            };
+
+            // 3. RoomMaker 대상 gRPC Client 등록
+            var roomMakerUrl = builder.Configuration["RoomMaker:Url"] ?? "http://127.0.0.1:11001";
+
+            builder.Services.AddGrpcClient<Health.HealthClient>("RoomMakerHealth", o => o.Address = new Uri(roomMakerUrl))
+                .ConfigurePrimaryHttpMessageHandler(() => httpHandler);
+
+            builder.Services.AddGrpcClient<RoomMakerService.RoomMakerServiceClient>(o => o.Address = new Uri(roomMakerUrl))
+                .ConfigurePrimaryHttpMessageHandler(() => httpHandler);
+
+            // 4. RoomMaker 연결 감시용 Worker 등록
+            builder.Services.AddHostedService<RoomMakerConnectionWorker>();
+
             var app = builder.Build();
+
+            // 5. 엔드포인트 매핑
+            app.MapGrpcService<MatchMakerServiceImpl>();
+            app.MapGrpcHealthChecksService();
 
             CommonLogger = app.Logger;
 

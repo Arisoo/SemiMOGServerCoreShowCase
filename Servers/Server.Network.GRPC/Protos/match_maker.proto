@@ -18,9 +18,9 @@ service MatchService {
 }
 
 message QueueMatchRequest {
-  string match_ticket_id = 1;
-  string gateway_id = 2;
-  repeated string player_ids = 3;
+  string match_ticket_id = 1; // 클라이언트의 요청 맥락이 맞는지 멱등성 체크를 위해 쓰면 좋다.
+  string gateway_id = 2; // gateway 서버 자신의 고유식별값
+  int64 playerid = 3;
   int32 game_mode = 4;
 }
 
@@ -31,7 +31,7 @@ message QueueMatchResponse {
 
 message MatchFindNotification {
   string match_ticket_id = 1;
-  repeated string player_ids = 2;
+  int64 playerid = 2;
   string room_ip = 3;
   int32 room_port = 4;
   string room_token = 5;
@@ -53,18 +53,20 @@ service RoomMakerService {
   rpc RegisterRoomWorker (stream RoomToMakerMessage) returns (stream MakerToRoomMessage);
 }
 
+// matchmaker가 분리된 타스크에서 await 하기에, player_ids를 다시 리턴 받을 필욘 없다.
 message CreateRoomRequest {
   string match_id = 1;
   int32 game_mode = 2;
-  repeated string player_ids = 3;
+  repeated int64 player_ids = 3;
 }
 
 message CreateRoomResponse {
   bool success = 1;
   string room_ip = 2;
   int32 room_port = 3;
-  string room_token = 4;
+  string room_token = 4; // 룸번호에 해당된다.
   string error_message = 5;
+
 }
 
 // RoomMaker -> Room 메시지 패킷 (Envelope)
@@ -78,7 +80,7 @@ message MakerToRoomMessage {
 message CreateRoomAsk {
   string match_id = 1;
   int32 game_mode = 2;
-  repeated string player_ids = 3;
+  repeated int64 player_ids = 3; // 입장가능한 accidx를 예약해 둔다.
 }
 
 // Room -> RoomMaker 메시지 패킷 (Envelope)
@@ -91,7 +93,7 @@ message RoomToMakerMessage {
 }
 
 message RoomHeartbeat {
-  string room_id = 1;
+  string room_id = 1; // 룸서버 아이디, 관리목적
   int32 active_matches = 2; // 부하 분산(Load Balancing)용
 }
 
