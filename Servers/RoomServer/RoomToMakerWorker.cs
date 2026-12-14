@@ -1,0 +1,98 @@
+﻿using Grpc.Core;
+using Grpc.Health.V1;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Server.Network.Grpc;
+
+namespace RoomServer;
+
+public class RoomToMakerWorker(
+    Health.HealthClient healthClient,
+    RoomMakerService.RoomMakerServiceClient roomMakerClient,
+    ILogger<RoomToMakerWorker> logger) : BackgroundService
+{
+    private readonly string _roomId = $"{Guid.NewGuid().ToString()}";
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                // Step 1: Health Check 통과 대기
+                logger.LogInformation("[Room] RoomMaker Health Checking...");
+                await WaitForHealthyAsync(stoppingToken);
+                logger.LogInformation("[Room] RoomMaker Healthy 확인 완료. 스트림 세션 등록 시작.");
+
+                // Step 2: Bidi Streaming 세션 확립 및 루프 실행
+                await RunStreamingSessionAsync(stoppingToken);
+            }
+            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
+            {
+                logger.LogError(ex, "[Room] RoomMaker 세션 끊김. 3초 후 재연결 시도...");
+                await Task.Delay(TimeSpan.FromSeconds(3), stoppingToken);
+            }
+        }
+    }
+
+    private async Task WaitForHealthyAsync(CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            try
+            {
+                // 서버 측에서 AddCheck("RoomMaker", ...)를 작성했더라도, ASP.NET Core의 Grpc.AspNetCore.HealthChecks는 기본적으로 **빈 문자열("", 전체 서버 상태)**에만 매핑되며 "RoomMaker"라는 서비스 키로는 매핑되지 않습니다                
+                var res = await healthClient.CheckAsync(new HealthCheckRequest { Service = "" }, cancellationToken: ct);
+                if (res.Status == HealthCheckResponse.Types.ServingStatus.Serving)
+                    return;
+            }
+            catch (RpcException ex)
+            {
+                logger.LogWarning("[Room] RoomMaker 헬스체크 실패({Status}). 2초 후 재시도", ex.StatusCode);
+            }
+            await Task.Delay(TimeSpan.FromSeconds(2), ct);
+        }
+    }
+
+    private async Task RunStreamingSessionAsync(CancellationToken ct)
+    {
+        using var call = roomMakerClient.RegisterRoomWorker(cancellationToken: ct);
+
+        // 1) 3초 주기 Heartbeat 송신 백그라운드 태스크
+        var heartbeatTask = Task.Run(async () =>
+        {
+            while (!ct.IsCancellationRequested)
+            {
+                await call.RequestStream.WriteAsync(new RoomToMakerMessage
+                {
+                    Heartbeat = new RoomHeartbeat { RoomId = _roomId, ActiveMatches = 0 }
+                }, ct);
+                await Task.Delay(TimeSpan.FromSeconds(3), ct);
+            }
+        }, ct);
+
+        // 2) RoomMaker의 역방향 Ask 수신 루프
+        await foreach (var msg in call.ResponseStream.ReadAllAsync(ct))
+        {
+            if (msg.PayloadCase == MakerToRoomMessage.PayloadOneofCase.CreateRoomAsk)
+            {
+                logger.LogInformation("[Room] CreateRoomAsk 수신: MatchId={MatchId}", msg.CreateRoomAsk.MatchId);
+
+                // 방 인스턴스 생성 처리 후 응답 전송
+                await call.RequestStream.WriteAsync(new RoomToMakerMessage
+                {
+                    CorrelationId = msg.CorrelationId,
+                    CreateRoomReply = new CreateRoomReply
+                    {
+                        Success = true,
+                        RoomIp = "127.0.0.1",
+                        RoomPort = 7777,
+                        RoomToken = Guid.NewGuid().ToString()
+                    }
+                }, ct);
+            }
+        }
+
+        await heartbeatTask;
+    }
+}

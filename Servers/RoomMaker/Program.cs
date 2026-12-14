@@ -1,13 +1,11 @@
-﻿
-
-using Microsoft.AspNetCore.Builder;
+﻿using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using Server.SocketEngine;
+
 using ServerCommon;
 
 // MatchMaker는 gRPC 서버 이면서 RoomMaker gRPC client도 써야 함
@@ -30,10 +28,13 @@ namespace RoomMaker
             builder.Services.Configure<ServerExecuteOptions>(builder.Configuration);
 
             // todo args 로 포트번호 받아서 처리하도록
-            int port = 8080;
+            int port = 11001;
             builder.WebHost.ConfigureKestrel(options =>
             {
-                options.ListenAnyIP(port);
+                options.ListenAnyIP(port, listenOptions =>
+                {
+                    listenOptions.Protocols = HttpProtocols.Http2;
+                });
             });
 
             // HealthCheck 서비스 등록 (MVC 의존성 X)
@@ -43,6 +44,14 @@ namespace RoomMaker
 
             builder.Logging.AddLog4Net("log4net.config");
 
+            // gRPC 및 Health Check 등록
+            builder.Services.AddGrpc();
+            builder.Services.AddGrpcHealthChecks()
+                .AddCheck("", () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy());
+
+            // RoomMaker Core Service 등록
+            builder.Services.AddSingleton<RoomMakerServiceImpl>();
+
             var app = builder.Build();
 
             CommonLogger = app.Logger;
@@ -51,6 +60,9 @@ namespace RoomMaker
             //  이걸 써야 미들웨어 거치지 않고 처리가 되어서 간결해지고 빨리 짐
             app.UseHealthChecks("/healthcheck");
 
+            // gRPC 엔드포인트 매핑
+            app.MapGrpcService<RoomMakerServiceImpl>();
+            app.MapGrpcHealthChecksService(); // grpc.health.v1.Health 서비스 노출
 
             CommonLogger.LogInformation($"server started - {DateTime.Now.ToString()}");
 

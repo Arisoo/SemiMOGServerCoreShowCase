@@ -28,7 +28,7 @@ namespace MatchMaker
             builder.Services.Configure<ServerExecuteOptions>(builder.Configuration);
 
             // todo args 로 포트번호 받아서 처리하도록
-            int port = 8080;
+            int port = 12001;
             builder.WebHost.ConfigureKestrel(options =>
             {
                 options.ListenAnyIP(port);
