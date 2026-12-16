@@ -1,17 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using Common;
 
 namespace Server.Network.GRPC.MatchMakers
 {
-    public enum GameMode
-    {
-        Normal = 0,
-        Ranked = 1,
-        Aram = 2
-    }
+    
 
     public class MatchMakerEndpointConfig
     {
