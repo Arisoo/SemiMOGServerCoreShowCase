@@ -25,7 +25,7 @@ namespace TCPIPFrontServer
     internal class Program
     {
         public static ILogger? CommonLogger;
-        public static IMatchQueueService? theMatchQueueService;
+        public static IMatchQueueManager? theMatchQueueService;
         static async Task Main(string[] args)
         {
             AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
@@ -52,6 +52,32 @@ namespace TCPIPFrontServer
             builder.Logging.AddLog4Net("log4net.config");
 
             #region gRPC
+            // todo config등에서 가져온다.
+            builder.Services.Configure<MatchMakerClusterOptions>(options =>
+            {
+                options.Endpoints = new List<MatchMakerEndpointConfig>
+                {
+                    new() { Mode = GameMode.Normal, ServerId = "MM-Normal-01", Address = "http://localhost:12001" },
+                    //new() { Mode = GameMode.Ranked, ServerId = "MM-Ranked-01", Address = "http://10.0.1.11:5002" },
+                    //new() { Mode = GameMode.Aram,   ServerId = "MM-Aram-01",   Address = "http://10.0.1.12:5003" }
+                };
+            });
+            // 2. HTTP 핸들러 등록 (소켓 재사용 최적화)
+            builder.Services.AddSingleton<HttpMessageHandler>(_ => new SocketsHttpHandler
+            {
+                PooledConnectionIdleTimeout = Timeout.InfiniteTimeSpan,
+                KeepAlivePingDelay = TimeSpan.FromSeconds(30),
+                KeepAlivePingTimeout = TimeSpan.FromSeconds(5),
+                EnableMultipleHttp2Connections = true
+            });
+
+            // 3. Manager 등록 (HostedService이자 IMatchQueueService 싱글톤 동시 구현)
+            builder.Services.AddSingleton<MatchQueueManager>();
+            builder.Services.AddSingleton<IMatchQueueManager>(sp => sp.GetRequiredService<MatchQueueManager>());
+            builder.Services.AddHostedService(sp => sp.GetRequiredService<MatchQueueManager>());
+
+            // single point matchmaker 방식
+            /*
             var httpHandler = new SocketsHttpHandler
             {
                 PooledConnectionIdleTimeout = Timeout.InfiniteTimeSpan,
@@ -72,11 +98,13 @@ namespace TCPIPFrontServer
 
             // 2. MatchMaker 세션 유지 및 Notification 수신 Worker 등록
             builder.Services.AddHostedService<MatchmakerReceiver>();
+            */
             #endregion
             var app = builder.Build();
 
             #region gRPC
-            theMatchQueueService = app.Services.GetRequiredService<IMatchQueueService>();
+            theMatchQueueService = app.Services.GetRequiredService<IMatchQueueManager>();
+            //theMatchQueueService = app.Services.GetRequiredService<IMatchQueueService>();
             #endregion
 
             CommonLogger = app.Logger;
