@@ -116,7 +116,7 @@ namespace AuthServer
 
             #endregion
 
-            // 실서비스 환경이거나 백그라운드 구동 감지 시 콘솔 Appender 제거
+            // debug 명시 안되면 log4net 콘솔출력기 제거
             bool bdev = options.debug || Console.IsOutputRedirected || !Environment.UserInteractive;
             if (!bdev)
             {

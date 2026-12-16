@@ -5,6 +5,11 @@ using Grpc.Core;
 
 namespace MatchMaker
 {
+    /// <summary>
+    /// roommaker 에게 헬스체크를 보내고, 연결이 끊기면 재연결한다.
+    /// </summary>
+    /// <param name="healthClient"></param>
+    /// <param name="logger"></param>
     public class RoomMakerConnectionWorker(
     Health.HealthClient healthClient,
     ILogger<RoomMakerConnectionWorker> logger) : BackgroundService

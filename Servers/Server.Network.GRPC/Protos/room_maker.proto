@@ -1,0 +1,79 @@
+﻿syntax = "proto3";
+
+// projectname 등의 네임스페이스 규칙
+option csharp_namespace = "Server.Network.Grpc";
+
+// static readonly string __ServiceName
+package moba.roommatch;
+
+// ==========================================
+// 2. RoomMaker <-> Room (Reverse RPC) Service
+// ==========================================
+service RoomMakerService {
+  // MatchMaker -> RoomMaker (Unary)
+  rpc CreateRoom (CreateRoomRequest) returns (CreateRoomResponse);
+
+  // Room -> RoomMaker (Bidi Stream 세션 유지 및 RoomMaker -> Room 역방향 요청 수신)
+  //    Multiplexed Message 로 정의
+  //    룸서버로 부터 받는 유형(RoomHeartbeat,CreateRoomReply), 룸서버에게 보내는 유형(현재는 1개이지만)
+  rpc RegisterRoomWorker (stream RoomToMakerMessage) returns (stream MakerToRoomMessage);
+}
+
+//////////////////////////////////////////////////////////
+// matchmaker -> roommaker on RPC
+// matchmaker가 분리된 타스크에서 await 하기에, player_ids를 다시 리턴 받을 필욘 없다.
+message CreateRoomRequest {
+  string match_id = 1;
+  int32 game_mode = 2;
+  repeated int64 player_ids = 3;
+}
+
+message CreateRoomResponse {
+  bool success = 1;
+  string room_ip = 2;
+  int32 room_port = 3;
+  string room_token = 4; // 룸번호에 해당된다.
+  string error_message = 5;
+
+}
+
+//
+////////////////////////////////////////////////////
+
+///////////////////////////////////////////////////////
+// BIDI stream asynchrounous
+// RoomMaker -> Room 메시지 패킷 (Envelope)
+message MakerToRoomMessage {
+  string correlation_id = 1; // 요청 매칭 키
+  oneof payload {
+    CreateRoomAsk create_room_ask = 2;
+  }
+}
+
+message CreateRoomAsk {
+  string match_id = 1;
+  int32 game_mode = 2;
+  repeated int64 player_ids = 3; // 입장가능한 accidx를 예약해 둔다.
+}
+
+// Room -> RoomMaker 메시지 패킷 (Envelope)
+message RoomToMakerMessage {
+  string correlation_id = 1; // MakerToRoomMessage의 correlation_id와 일치
+  oneof payload {
+    RoomHeartbeat heartbeat = 2;
+    CreateRoomReply create_room_reply = 3;
+  }
+}
+
+message RoomHeartbeat {
+  string room_id = 1; // 룸서버 아이디, 관리목적
+  int32 active_matches = 2; // 부하 분산(Load Balancing)용
+}
+
+message CreateRoomReply {
+  bool success = 1;
+  string room_ip = 2;
+  int32 room_port = 3;
+  string room_token = 4;
+  string error_message = 5;
+}

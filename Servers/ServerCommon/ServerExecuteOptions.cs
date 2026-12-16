@@ -14,5 +14,8 @@ namespace ServerCommon
 
         //--debug "true"
         public bool debug { get; set; }
+
+        public string MatchMakerURL { get; set; } = "http://localhost:12001";
+        public string RoomMakerURL { get; set; } = "http://localhost:11001";
     }
 }

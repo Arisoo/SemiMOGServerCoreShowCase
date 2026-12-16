@@ -22,5 +22,7 @@
         NotEnoughJewel,
         NotEnoughGold,
         NotEnoughStamina,
+
+        Match_AlreadyQueued,
     }
 }

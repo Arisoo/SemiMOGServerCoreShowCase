@@ -22,4 +22,8 @@
 		<Protobuf Include="Protos\*.proto" GrpcServices="Both" />
 	</ItemGroup>
 
+	<ItemGroup>
+	  <ProjectReference Include="..\..\Common\Common.csproj" />
+	</ItemGroup>
+
 </Project>

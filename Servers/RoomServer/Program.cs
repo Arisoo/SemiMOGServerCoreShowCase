@@ -26,7 +26,8 @@ namespace RoomServer
             builder.Services.Configure<ServerExecuteOptions>(builder.Configuration);
 
             // todo args 로 포트번호 받아서 처리하도록
-            int port = 13001;
+            //  webhost for healthcheck
+            int port = 80;
             builder.WebHost.ConfigureKestrel(options =>
             {
                 options.ListenAnyIP(port);
@@ -39,8 +40,9 @@ namespace RoomServer
 
             builder.Logging.AddLog4Net("log4net.config");
 
+            #region gRPC
             // SocketsHttpHandler: HTTP/2 KeepAlive 설정 (좀비 커넥션 감지)
-            var httpHandler = new SocketsHttpHandler
+            var gRPCHttpHandler = new SocketsHttpHandler
             {
                 PooledConnectionIdleTimeout = Timeout.InfiniteTimeSpan,
                 KeepAlivePingDelay = TimeSpan.FromSeconds(15),
@@ -51,22 +53,25 @@ namespace RoomServer
             // RoomMaker gRPC 클라이언트 및 Health 클라이언트 등록
             //  우선 client의 의미 자신(룸서버)에 붙는 클라이언트가 아니라, 자신이 RoomMaker에 대해 클라이언트 처리기를 등록하는 절차
             //  여기서 Client가 명칭된 클래스는 GRPC 에서 코드자동생성한다.
+            var roommakerURL = options.RoomMakerURL ?? "http://127.0.0.1:11001";
 
             // healthcheck 송신기(요청기가 아님, 실제 요청및 호출은 RoomToMakerWork 에서 실행함)
             builder.Services.AddGrpcClient<Health.HealthClient>(o =>
             {
-                o.Address = new Uri(builder.Configuration["RoomMaker:Url"] ?? "http://127.0.0.1:11001");
-            }).ConfigurePrimaryHttpMessageHandler(() => httpHandler);
+                o.Address = new Uri(roommakerURL);
+            }).ConfigurePrimaryHttpMessageHandler(() => gRPCHttpHandler);
 
             // proto 에 정의한 service RoomMakerService 가 클래스를 자동으로 생성한다.
             //  csharp_namespace.servicename.servicename+Client 형태
             builder.Services.AddGrpcClient<Server.Network.Grpc.RoomMakerService.RoomMakerServiceClient>(o =>
             {
-                o.Address = new Uri(builder.Configuration["RoomMaker:Url"] ?? "http://127.0.0.1:11001");
-            }).ConfigurePrimaryHttpMessageHandler(() => httpHandler);
+                o.Address = new Uri(roommakerURL);
+            }).ConfigurePrimaryHttpMessageHandler(() => gRPCHttpHandler);
 
             // 2. 연결 관리 및 Bidi 세션을 유지하는 BackgroundService 등록
             builder.Services.AddHostedService<RoomMakerReceiver>();
+
+            #endregion
 
             var app = builder.Build();
 
@@ -78,7 +83,7 @@ namespace RoomServer
 
             CommonLogger.LogInformation($"server started - {DateTime.Now.ToString()}");
 
-            // 실서비스 환경이거나 백그라운드 구동 감지 시 콘솔 Appender 제거
+            // debug 명시 안되면 log4net 콘솔출력기 제거
             bool bdev = options.debug || Console.IsOutputRedirected || !Environment.UserInteractive;
             if (!bdev)
             {

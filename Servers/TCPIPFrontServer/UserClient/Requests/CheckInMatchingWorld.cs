@@ -15,7 +15,7 @@ namespace TCPIPFrontServer.UserClient.Requests
 {
     public static class CheckInMatchingWorld
     {
-        public static async Task<DispatchReturnTuple> ProcessAsync(GatewaySession session, string body, List<useraction_common_log> uacloglist)
+        public static async Task<DispatchReturnTuple> ProcessAsync(GatewayClientSession session, string body, List<useraction_common_log> uacloglist)
         {
             DispatchReturnTuple rtobj = new DispatchReturnTuple();
             rtobj.preValidToken = true;

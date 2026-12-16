@@ -16,10 +16,17 @@ namespace Common.DTO.GatewayServer
 
     public partial class QueueMatchingRequest
     {
-
+        public int gameMode { get; set; }
     }
 
     public partial class QueueMatchingResponse : ResponseBase
     {
+    }
+
+    public partial class  MatchingFindNotificaiton : ResponseBase
+    {
+        public string room_ip { get; set; }
+        public int room_port { get; set; }
+        public string room_token { get; set; }
     }
 }

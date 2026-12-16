@@ -7,6 +7,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Server.Network.Grpc;
+using Server.Network.GRPC.MatchMakers;
 using Server.SocketEngine;
 using ServerCommon;
 using TCPIPFrontServer.MatchMaker;
@@ -23,8 +24,8 @@ namespace TCPIPFrontServer
     
     internal class Program
     {
-        public static ILogger CommonLogger;
-
+        public static ILogger? CommonLogger;
+        public static IMatchQueueService? theMatchQueueService;
         static async Task Main(string[] args)
         {
             AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
@@ -50,6 +51,7 @@ namespace TCPIPFrontServer
 
             builder.Logging.AddLog4Net("log4net.config");
 
+            #region gRPC
             var httpHandler = new SocketsHttpHandler
             {
                 PooledConnectionIdleTimeout = Timeout.InfiniteTimeSpan,
@@ -58,8 +60,9 @@ namespace TCPIPFrontServer
                 EnableMultipleHttp2Connections = true
             };
 
-            var matchMakerUrl = builder.Configuration["MatchMaker:Url"] ?? "http://localhost:12001";
+            var matchMakerUrl = options.MatchMakerURL ?? "http://localhost:12001";
 
+            builder.Services.AddSingleton<IMatchQueueService, MatchQueueService>();
             // 1. MatchMaker Client & HealthClient 등록
             builder.Services.AddGrpcClient<Health.HealthClient>(o => o.Address = new Uri(matchMakerUrl))
                 .ConfigurePrimaryHttpMessageHandler(() => httpHandler);
@@ -69,8 +72,12 @@ namespace TCPIPFrontServer
 
             // 2. MatchMaker 세션 유지 및 Notification 수신 Worker 등록
             builder.Services.AddHostedService<MatchmakerReceiver>();
-
+            #endregion
             var app = builder.Build();
+
+            #region gRPC
+            theMatchQueueService = app.Services.GetRequiredService<IMatchQueueService>();
+            #endregion
 
             CommonLogger = app.Logger;
 
@@ -79,13 +86,13 @@ namespace TCPIPFrontServer
             app.UseHealthChecks("/healthcheck");
 
             AsyncSocketServer server = new AsyncSocketServer(
-                (sock, buf) => new GatewaySession(sock, buf, Program.CommonLogger),Program.CommonLogger
+                (sock, buf) => new GatewayClientSession(sock, buf, Program.CommonLogger),Program.CommonLogger
                 );
             server.Start(9999);
 
             CommonLogger.LogInformation($"server started - {DateTime.Now.ToString()}");
 
-            // 실서비스 환경이거나 백그라운드 구동 감지 시 콘솔 Appender 제거
+            // debug 명시 안되면 log4net 콘솔출력기 제거
             bool bdev = options.debug || Console.IsOutputRedirected || !Environment.UserInteractive;
             if (!bdev)
             {

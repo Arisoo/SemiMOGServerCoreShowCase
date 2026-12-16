@@ -1,4 +1,6 @@
-﻿using Grpc.Core;
+﻿using Amazon.S3.Model.Internal.MarshallTransformations;
+using Common.DTO;
+using Grpc.Core;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Server.Network.Grpc;
@@ -13,88 +15,114 @@ namespace MatchMaker;
 public partial class MatchMakerServiceImpl : MatchService.MatchServiceBase
 {
     // GatewayId -> Outgoing Channel
-    private static readonly ConcurrentDictionary<string, ChannelWriter<MatchFindNotification>> GatewaySessions = new();
+    private static readonly ConcurrentDictionary<string, ChannelWriter<MatchMakerToGatewayMessage>> GatewaySessions = new();
 
     // 1. Gateway 연결 세션 유지, Bidi Streaming[양방향 스트리밍(Bidirectional Streaming, Bidi Streaming] 파이프라인    
+    /// <summary>
+    /// SubscribeGatewaySession RPC 대응 처리
+    ///     양방향 스트리밍 처리가 시작된다
+    /// </summary>
+    /// <param name="requestStream">게이트웨이가 비동기 콜하는 건 없다. 그래서 더미성 message만 정의, 헬스체크와는 다르다</param>
+    /// <param name="responseStream"></param>
+    /// <param name="context"></param>
+    /// <returns></returns>
+    /// <exception cref="RpcException"></exception>
+    #region 1. Bidi Streaming Session (Envelope 기반)
     public override async Task SubscribeGatewaySession(
-        IAsyncStreamReader<GatewayNotificationAck> requestStream,
-        IServerStreamWriter<MatchFindNotification> responseStream,
+        IAsyncStreamReader<GatewayToMatchMakerMessage> requestStream,
+        IServerStreamWriter<MatchMakerToGatewayMessage> responseStream,
         ServerCallContext context)
     {
-        // Gateway가 헤더로 넘긴 ID 추출 (헤더가 없으면 에러 처리)
-        var gatewayId = context.RequestHeaders.GetValue("gateway-id");
-        if (string.IsNullOrEmpty(gatewayId))
-        {
-            throw new RpcException(new Status(StatusCode.InvalidArgument, "Metadata 'gateway-id'가 누락되었습니다."));
-        }
-        var channel = Channel.CreateUnbounded<MatchFindNotification>(new UnboundedChannelOptions { SingleReader = true });
+        string? currentGatewayId = null;
+        var channel = Channel.CreateUnbounded<MatchMakerToGatewayMessage>(new UnboundedChannelOptions { SingleReader = true });
 
-        GatewaySessions[gatewayId] = channel.Writer;
-
-        // 송신 루프 파생
+        // 송신 파이프라인 (MatchMaker -> Gateway)
         var writerTask = Task.Run(async () =>
         {
-            await foreach (var noti in channel.Reader.ReadAllAsync(context.CancellationToken))
+            await foreach (var msg in channel.Reader.ReadAllAsync(context.CancellationToken))
             {
-                await responseStream.WriteAsync(noti);
+                await responseStream.WriteAsync(msg);
             }
         });
 
         try
         {
-            // 수신 루프, gateway -> MatchMaker로는 QueueMatch 처럼 RPC 호출이 된다.
-            //  따라서 여기선 종료나 asyncrounous 헬스체크만 감지한다.
-            await foreach (var _ in requestStream.ReadAllAsync(context.CancellationToken)) 
+            // 수신 루프 (Gateway -> MatchMaker)
+            await foreach (var msg in requestStream.ReadAllAsync(context.CancellationToken))
             {
+                // 첫 패킷 수신 시 세션 등록
+                if (currentGatewayId == null && !string.IsNullOrEmpty(msg.GatewayId))
+                {
+                    currentGatewayId = msg.GatewayId;
+                    GatewaySessions[currentGatewayId] = channel.Writer;
+                }
+
+                // Envelope Payload에 따른 분기 처리
+                switch (msg.PayloadCase)
+                {
+                    case GatewayToMatchMakerMessage.PayloadOneofCase.Heartbeat:
+                        // Heartbeat 수신: 세션 유지 확인 (필요 시 RTT 계산)
+                        break;
+                }
             }
         }
         catch (OperationCanceledException) { }
         finally
         {
-            GatewaySessions.TryRemove(gatewayId, out _);
+            if (currentGatewayId != null)
+            {
+                GatewaySessions.TryRemove(currentGatewayId, out _);
+            }
             channel.Writer.Complete();
             await writerTask;
         }
     }
+    #endregion
 
-    #region RPC parts
-
+    #region 2. QueueMatch RPC
     public override Task<QueueMatchResponse> QueueMatch(QueueMatchRequest request, ServerCallContext context)
     {
-        // [방법 1] Proto Message 필드에서 취득
-        var gatewayId = request.GatewayId;
-
-        // [방법 2] Header Metadata에서 취득 (Proto 필드가 비어있을 경우 Fallback)
-        if (string.IsNullOrEmpty(gatewayId))
-        {
-            gatewayId = context.RequestHeaders.GetValue("gateway-id");
-        }
-
-        // 1) Gateway 식별자 검증
-        if (string.IsNullOrEmpty(gatewayId))
+        // 1) GatewayId 유효성 및 세션 생존 여부 검증
+        if (string.IsNullOrEmpty(request.GatewayId) || !GatewaySessions.ContainsKey(request.GatewayId))
         {
             return Task.FromResult(new QueueMatchResponse
             {
                 IsQueued = false,
-                Message = "Gateway 식별 불가: gateway_id 누락"
+                Errorcode = (int)ErrorCode.InternalError
             });
         }
 
-        // todo 큐 진입 로직 수행...
-        return Task.FromResult(new QueueMatchResponse { IsQueued = true, Message = "Queued" });
-    }
+        // 2) 매칭 큐에 티켓 인큐
+        var rt = Program.theMatchingWorker.Enqueue(request.MatchTicketId, request.GatewayId, request.PlayerId, request.Playersessionid, request.GameMode, 0);
 
+        var res = new QueueMatchResponse();
+        res.Errorcode = (int)rt;
+        res.IsQueued = ErrorCode.Success == rt ? true : false;
+
+        return Task.FromResult(res);
+    }
     #endregion
 
-    #region Fire-Forget 통보 파츠
-    // 2. 매칭 성공 시 이벤트 핸들러: Gateway들로 Push (No await / Just Pushing)
+    #region 3. Fire-and-Forget Push
+    /// <summary>
+    /// 매칭성사 유저에게 알리기
+    /// </summary>
+    /// <param name="gatewayId"></param>
+    /// <param name="notification"></param>
     public void NotifyMatchFound(string gatewayId, MatchFindNotification notification)
     {
         if (GatewaySessions.TryGetValue(gatewayId, out var writer))
         {
-            // Fire-and-forget: TryWrite를 통해 대기 없이 채널 큐에 인큐만 하고 즉시 리턴
-            writer.TryWrite(notification);
+            // Envelope로 래핑하여 Non-blocking Push
+            var envelope = new MatchMakerToGatewayMessage
+            {
+                MatchFound = notification
+            };
+
+            writer.TryWrite(envelope);
         }
     }
+
+
     #endregion
 }

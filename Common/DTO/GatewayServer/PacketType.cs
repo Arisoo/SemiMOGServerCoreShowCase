@@ -20,6 +20,7 @@ namespace Common.DTO.GatewayServer
 
         CheckInMatchingWorldResponse,
         QueueMatchingResponse,
+        MatchingFindNotification,
 
         Server_Range_End = 900000000,
     }

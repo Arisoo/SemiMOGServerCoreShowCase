@@ -32,11 +32,7 @@
 
     }
 
-    public partial class ResponseBase
-    {
-        public int errorcode { get; set; }
-        public string ec_message { get; set; } = string.Empty;
-    }
+    
 
     public partial class LogInResponse : ResponseBase
     {
@@ -68,5 +64,10 @@
         /// 대기열 통과후 모든 요청은 logintoken 과 contentsticket을 항상 보내야 함
         /// </summary>
         public long contentsticket {  get; set; } 
+
+        /// <summary>
+        /// [dns/ipport] [http://sdfs.sds:80,222.222.222.222:123,...,...,] 
+        /// </summary>
+        public string mainsrvurl { get; set; }
     }
 }

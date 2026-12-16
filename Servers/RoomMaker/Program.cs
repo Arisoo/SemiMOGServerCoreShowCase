@@ -28,6 +28,7 @@ namespace RoomMaker
             builder.Services.Configure<ServerExecuteOptions>(builder.Configuration);
 
             // todo args 로 포트번호 받아서 처리하도록
+            //  for healthcheck and gRPC
             int port = 11001;
             builder.WebHost.ConfigureKestrel(options =>
             {
@@ -44,6 +45,7 @@ namespace RoomMaker
 
             builder.Logging.AddLog4Net("log4net.config");
 
+            #region gRPC
             // gRPC 및 Health Check 등록
             builder.Services.AddGrpc();
             builder.Services.AddGrpcHealthChecks()
@@ -51,6 +53,7 @@ namespace RoomMaker
 
             // RoomMaker Core Service 등록
             builder.Services.AddSingleton<RoomMakerServiceImpl>();
+            #endregion
 
             var app = builder.Build();
 
@@ -60,13 +63,15 @@ namespace RoomMaker
             //  이걸 써야 미들웨어 거치지 않고 처리가 되어서 간결해지고 빨리 짐
             app.UseHealthChecks("/healthcheck");
 
+            #region gRPC
             // gRPC 엔드포인트 매핑
             app.MapGrpcService<RoomMakerServiceImpl>();
             app.MapGrpcHealthChecksService(); // grpc.health.v1.Health 서비스 노출
+            #endregion
 
             CommonLogger.LogInformation($"server started - {DateTime.Now.ToString()}");
 
-            // 실서비스 환경이거나 백그라운드 구동 감지 시 콘솔 Appender 제거
+            // debug 명시 안되면 log4net 콘솔출력기 제거
             bool bdev = options.debug || Console.IsOutputRedirected || !Environment.UserInteractive;
             if (!bdev)
             {

@@ -55,7 +55,7 @@ public class RoomMakerReceiver(
     }
 
     private async Task RunStreamingSessionAsync(CancellationToken ct)
-    {
+    {        
         using var call = roomMakerClient.RegisterRoomWorker(cancellationToken: ct);
 
         // 1) 3초 주기 Heartbeat 송신 백그라운드 태스크
@@ -71,7 +71,10 @@ public class RoomMakerReceiver(
             }
         }, ct);
 
-        // 2) RoomMaker의 역방향 Ask 수신 루프
+        // 2) RoomMaker의 역방향 Ask 수신 루프, 응답은 송신채널에 담지 않고 처리문맥에서 호출
+        // ResponseStream => read(), RequestStream => write()에 해당된다.
+        //  ResponseStream: gRPC에서 이 룸서버가 클라이언트이니 요청에 응답은 ResponseStream온다. BIDI 방식에선 서버 푸쉬도 여기로 온ㄷ
+        //  RequestStream: 서버로 보내는것은 이 파이프라인을 통해 처리한다.
         await foreach (var msg in call.ResponseStream.ReadAllAsync(ct))
         {
             if (msg.PayloadCase == MakerToRoomMessage.PayloadOneofCase.CreateRoomAsk)

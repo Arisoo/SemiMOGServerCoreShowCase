@@ -1,4 +1,5 @@
 using Grpc.Health.V1;
+using MatchMaker.MatchingWorkers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
@@ -8,6 +9,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Server.Network.Grpc;
+using Server.Network.GRPC.MatchMakers;
 using Server.SocketEngine;
 using ServerCommon;
 
@@ -17,8 +19,8 @@ namespace MatchMaker
 {
     public class Program
     {
-        public static ILogger CommonLogger;
-
+        public static ILogger? CommonLogger;
+        public static MatchingWorker? theMatchingWorker;
         public static async Task Main(string[] args)
         {
             AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
@@ -47,6 +49,7 @@ namespace MatchMaker
 
             builder.Logging.AddLog4Net("log4net.config");
 
+            #region gRPC
             // 1. gRPC 서버 및 자체 헬스체크 등록
             builder.Services.AddGrpc();
             builder.Services.AddGrpcHealthChecks()
@@ -71,14 +74,22 @@ namespace MatchMaker
             builder.Services.AddGrpcClient<RoomMakerService.RoomMakerServiceClient>(o => o.Address = new Uri(roomMakerUrl))
                 .ConfigurePrimaryHttpMessageHandler(() => httpHandler);
 
-            // 4. RoomMaker 연결 감시용 Worker 등록
+            // 4. RoomMaker 연결 헬스체크및 연결 복구 워커
             builder.Services.AddHostedService<RoomMakerConnectionWorker>();
+
+            #endregion
+
+
+            builder.Services.AddHostedService<MatchingWorker>();
+
 
             var app = builder.Build();
 
+            #region gRPC
             // 5. 엔드포인트 매핑
             app.MapGrpcService<MatchMakerServiceImpl>();
             app.MapGrpcHealthChecksService();
+            #endregion
 
             CommonLogger = app.Logger;
 
@@ -89,7 +100,7 @@ namespace MatchMaker
 
             CommonLogger.LogInformation($"server started - {DateTime.Now.ToString()}");
 
-            // 실서비스 환경이거나 백그라운드 구동 감지 시 콘솔 Appender 제거
+            // debug 명시 안되면 log4net 콘솔출력기 제거
             bool bdev = options.debug || Console.IsOutputRedirected || !Environment.UserInteractive;
             if (!bdev)
             {
