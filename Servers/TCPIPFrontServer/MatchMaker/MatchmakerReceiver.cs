@@ -59,7 +59,7 @@ namespace TCPIPFrontServer.MatchMaker
                                     noti.MatchTicketId, noti.PlayerId, noti.RoomIp, noti.RoomPort);
 
                                 // 해당 유저(Unity 클라이언트 등)에게 게임 서버 접속 주소 전달
-                                bool dispatched = DispatchToClient(noti);
+                                bool dispatched = OnMatchFound(noti);
 
                                 //// 처리 결과를 담아 ACK 발송
                                 //await call.RequestStream.WriteAsync(new GatewayToMatchMakerMessage
@@ -85,11 +85,11 @@ namespace TCPIPFrontServer.MatchMaker
             }
         }
 
-        private bool DispatchToClient(MatchFindNotification noti)
+        private bool OnMatchFound(MatchFindNotification noti)
         {
             // Gateway 메모리에 상주 중인 클라이언트 소켓 세션으로 패킷 포워딩
             var ts = TypedPacketSession.Find(noti.Playersessionid);
-            GatewayClientSession gs = ts as GatewayClientSession;
+            GatewayClientSession? gs = ts as GatewayClientSession;
             if (null == gs|| null == gs.curQueueMatch || noti.MatchTicketId != gs.curQueueMatch.ticket) return false;
 
             MatchingFindNotificaiton tossmsg = new MatchingFindNotificaiton();

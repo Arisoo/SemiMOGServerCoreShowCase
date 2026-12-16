@@ -1,6 +1,8 @@
 ﻿using Common.DTO;
+using Grpc.Core;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Org.BouncyCastle.Asn1.Ocsp;
 using Server.Network.Grpc;
 using System.Collections.Concurrent;
 using System.Threading.Channels;
@@ -187,10 +189,23 @@ namespace MatchMaker.MatchingWorkers
             try
             {
                 // RoomMaker gRPC 호출:
-                //var reply = await roomMakerClient.CreateRoomAsync(
-                // success = reply.Success;
-                success = true; // 임시 성공 처리
+                var req = new CreateRoomRequest();
+                CreateRoomResponse? response = null;
+                foreach (var player in matchedPlayers) { req.PlayerIds.Add(player.PlayerId); }
+                try
+                {
+                    var deadline = DateTime.UtcNow.AddSeconds(3);
 
+                    response = await roomMakerClient.CreateRoomAsync(
+                        req,
+                        deadline: deadline);
+                    success = response.Success;
+                }
+                catch (RpcException ex)
+                {
+                    
+                }
+                
                 if (success)
                 {
                     // 성공: 매칭 사이클 종료 -> 상태 레지스트리에서 완전 제거
@@ -202,9 +217,9 @@ namespace MatchMaker.MatchingWorkers
                         noti.MatchTicketId = p.MatchTicketId;
                         noti.PlayerId = p.PlayerId;
                         noti.Playersessionid = p.SessionId;
-                        //noti.RoomIp;
-                        //noti.RoomPort;
-                        //noti.RoomToken;
+                        noti.RoomIp = response.RoomIp;
+                        noti.RoomPort = response.RoomPort;
+                        noti.RoomToken = response.RoomToken;
                         matchMakerService.NotifyMatchFound(p.GatewayId, noti);
                     }
 

@@ -34,10 +34,12 @@ namespace RoomMaker
             var replyTask = targetSession.RegisterRequest<CreateRoomReply>(correlationId);
 
             // 2. 패킷 전송
+            var ask = new CreateRoomAsk { MatchId = request.MatchId, GameMode = request.GameMode };
+            ask.PlayerIds.AddRange(request.PlayerIds);
             await targetSession.OutgoingWriter.WriteAsync(new MakerToRoomMessage
             {
                 CorrelationId = correlationId,
-                CreateRoomAsk = new CreateRoomAsk { MatchId = request.MatchId, GameMode = request.GameMode }
+                CreateRoomAsk = ask,
             }, context.CancellationToken);
 
             try
