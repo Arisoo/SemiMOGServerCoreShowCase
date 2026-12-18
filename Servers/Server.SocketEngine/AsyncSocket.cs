@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 
 namespace Server.SocketEngine
 {
+
     // ==========================================
     // 3. AsyncSocket (동시 Read/Write/Close 보장)
     // ==========================================
@@ -30,23 +31,16 @@ namespace Server.SocketEngine
 
         // Send 큐 및 플래그 (1: 전송 중, 0: 대기)
         private readonly ConcurrentQueue<ArraySegment<byte>> _sendQueue = new();
+        // Scatter/Gather 및 부분 전송 처리를 위한 전용 리스트 (단일 스레드 순차 접근 보장)
+        private readonly List<ArraySegment<byte>> _sendPendingList = new(64);
+        private const int MaxBatchCount = 64; // 1회 Syscall에 묶을 최대 패킷 수
         private int _isSending = 0;
         private int _isClosed = 0;
 
         #region interface part AsyncSocket을 상속받은 실제 세션클래스가 구현해야함
-        public virtual void OnNewSocket()
-        {
-        }
-        protected virtual void OnReceive(byte[] buffer, int offset, int count)
-        {
-        }
-
-        /// <summary>
-        /// Close()를 호출하면 트리거 됨!
-        /// </summary>
-        protected virtual void OnClose()
-        {
-        }
+        public virtual void OnNewSocket() { }
+        protected virtual void OnReceive(byte[] buffer, int offset, int count) { }
+        protected virtual void OnClose() { }
         #endregion
 
         public AsyncSocket(Socket socket, BufferManager bufferManager, ILogger logger)
@@ -103,6 +97,12 @@ namespace Server.SocketEngine
                 _socket?.Close();
                 _socket = null;
             }
+
+            // [보완 3: 메모리 누수 방지]
+            // 소켓 종료 시 큐에 남아있던 전송용 바이트 버퍼들을 즉시 비워 GC 수거 대상화
+            _sendQueue.Clear();
+            _sendPendingList.Clear();
+            _sendArgs.BufferList = null;
 
             _bufferManager.Return(_recvBuffer, _isRecvFromSharedPool);
             _recvArgs.Dispose();

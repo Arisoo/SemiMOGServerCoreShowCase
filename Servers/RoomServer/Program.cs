@@ -14,8 +14,13 @@ namespace RoomServer
     {
         public static ILogger CommonLogger;
 
+        public static string RoomIP = "127.0.0.1";
+        public static int RoomPort = 19999;
+
         public static async Task Main(string[] args)
         {
+            // todo 자신의 public ip를 RoomIP에 대입(파라미터가 아니라, 자동처리 로직이 필요)
+
             AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
             AppDomain.CurrentDomain.UnhandledException += new UnhandledExceptionEventHandler(CrushReport.UnhandledException);
 
@@ -27,10 +32,10 @@ namespace RoomServer
 
             // todo args 로 포트번호 받아서 처리하도록
             //  webhost for healthcheck
-            int port = 80;
+            int webport = 80;
             builder.WebHost.ConfigureKestrel(options =>
             {
-                options.ListenAnyIP(port);
+                options.ListenAnyIP(webport);
             });
 
             // HealthCheck 서비스 등록 (MVC 의존성 X)

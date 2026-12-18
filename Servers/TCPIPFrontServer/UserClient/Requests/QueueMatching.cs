@@ -18,7 +18,7 @@ namespace TCPIPFrontServer.UserClient.Requests
             DispatchReturnTuple rtobj = new DispatchReturnTuple();
             rtobj.preValidToken = true;
             rtobj.response = new QueueMatchingResponse();
-            rtobj.resPacketType = (int)Common.DTO.GatewayServer.PacketType.QueueMatchingResponse;
+            rtobj.resPacketType = (int)PacketType.QueueMatchingResponse;
 
             if(null != session.curQueueMatch)
             {

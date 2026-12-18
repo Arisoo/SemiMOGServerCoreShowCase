@@ -36,10 +36,11 @@ namespace TCPIPFrontServer
             builder.Services.Configure<ServerExecuteOptions>(builder.Configuration);
 
             // todo args 로 포트번호 받아서 처리하도록
-            int port = 8080;
+            int webport = 8080;
+            int cliport = 9999;
             builder.WebHost.ConfigureKestrel(options =>
             {                
-                options.ListenAnyIP(port);
+                options.ListenAnyIP(webport);
             });
 
             // HealthCheck 서비스 등록 (MVC 의존성 X)
@@ -114,7 +115,7 @@ namespace TCPIPFrontServer
             AsyncSocketServer server = new AsyncSocketServer(
                 (sock, buf) => new GatewayClientSession(sock, buf, Program.CommonLogger),Program.CommonLogger
                 );
-            server.Start(9999);
+            server.Start(cliport);
 
             CommonLogger.LogInformation($"server started - {DateTime.Now.ToString()}");
 

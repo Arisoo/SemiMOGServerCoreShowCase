@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace Common.DTO.GatewayServer
+namespace Common.DTO
 {
     public enum PacketType
     {
@@ -14,6 +14,9 @@ namespace Common.DTO.GatewayServer
         CheckInMatchingWorldRequest,
         QueueMatchingRequest,
 
+
+        GameRoom_Enter_Request,
+
         Client_Range_End = 100000000,
 
         Server_Range_Start = 200000000,
@@ -21,6 +24,10 @@ namespace Common.DTO.GatewayServer
         CheckInMatchingWorldResponse,
         QueueMatchingResponse,
         MatchingFindNotification,
+
+        GameRoom_Enter_Response,
+
+        GameRoom_Player_Enter_Notification,
 
         Server_Range_End = 900000000,
     }

@@ -20,7 +20,7 @@ namespace TCPIPFrontServer.UserClient.Requests
             DispatchReturnTuple rtobj = new DispatchReturnTuple();
             rtobj.preValidToken = true;
             rtobj.response = new CheckInMatchingWorldResponse();
-            rtobj.resPacketType = (int)Common.DTO.GatewayServer.PacketType.CheckInMatchingWorldResponse;
+            rtobj.resPacketType = (int)PacketType.CheckInMatchingWorldResponse;
             var request = Newtonsoft.Json.JsonConvert.DeserializeObject<CheckInMatchingWorldRequest>(body);
 
             // redis 검증
