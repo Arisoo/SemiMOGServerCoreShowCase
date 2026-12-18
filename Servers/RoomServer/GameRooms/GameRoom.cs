@@ -10,11 +10,17 @@ namespace RoomServer.GameRooms
 {
     public partial class GameRoom
     {
+        public readonly string Key;
         private readonly CancellationTokenSource _cts = new();
         /// <summary>
         /// RoomClientSession 들이 보내는 메시지를 보관하고 루프 첫 단계서 처리함
         /// </summary>
         private readonly Channel<ClientMessage> _inboundChannel = Channel.CreateUnbounded<ClientMessage>(new UnboundedChannelOptions { SingleReader = true, SingleWriter = false });
+
+        public GameRoom(string k)
+        {
+            Key = k;
+        }
 
         public void Start()
         {

@@ -16,5 +16,6 @@ namespace Server.SocketEngine.ClientSessions
         /// <param name="body"></param>
         /// <returns></returns>
         protected abstract Task DispatchAsync(int type, string body);
+
     }
 }

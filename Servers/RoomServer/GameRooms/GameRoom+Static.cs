@@ -11,7 +11,13 @@ namespace RoomServer.GameRooms
     public partial class GameRoom
     {
         protected static ConcurrentDictionary<string, GameRoom> gamerooms = new ConcurrentDictionary<string, GameRoom>();
-        public static async Task< Server.Network.Grpc.CreateRoomReply> CreateRoom(Server.Network.Grpc.CreateRoomAsk msg)
+
+        /// <summary>
+        /// GameRoom을 생성하고, 해당룸의 Loop를 곧바로 시작 시킨다.
+        /// </summary>
+        /// <param name="msg"></param>
+        /// <returns></returns>
+        public static async Task< Server.Network.Grpc.CreateRoomReply> CreateRoomAsync(Server.Network.Grpc.CreateRoomAsk msg)
         {
             string roomKey = Guid.NewGuid().ToString();
 
@@ -23,8 +29,10 @@ namespace RoomServer.GameRooms
                 RoomToken = roomKey
             };
 
-            GameRoom room = new GameRoom();
+            GameRoom room = new GameRoom(roomKey);
+            gamerooms.TryAdd(roomKey, room);
 
+            room.Start();
 
             return rt;
         }

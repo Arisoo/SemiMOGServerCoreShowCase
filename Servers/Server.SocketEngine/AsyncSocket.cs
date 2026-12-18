@@ -110,5 +110,30 @@ namespace Server.SocketEngine
 
             OnClose();
         }
+
+        public void DelayedClose(int milliseconds = 3000)
+        {
+            // Fire-and-forget 비동기 실행 (스레드를 블로킹하지 않음)
+            _ = CloseAfterDelayAsync(milliseconds);
+        }
+
+        private async Task CloseAfterDelayAsync(int milliseconds)
+        {
+            try
+            {
+                // 3초 동안 대기 (스레드 점유 없이 타이머로만 동작)
+                await Task.Delay(milliseconds).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Task 취소 등의 예외 방어
+            }
+            finally
+            {
+                // 이미 Close() 내부의 Interlocked.Exchange(ref _isClosed, 1)로 인해
+                // 이 3초 사이에 클라이언트가 먼저 끊더라도 중복 Close 방어가 안전하게 작동합니다.
+                Close();
+            }
+        }
     }
 }

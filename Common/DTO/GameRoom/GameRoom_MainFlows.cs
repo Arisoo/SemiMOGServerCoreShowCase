@@ -5,6 +5,18 @@ using System.Text;
 
 namespace Common.DTO.GameRoom
 {
+    [MemoryPackable]
+    public readonly partial struct CommonErrorResponse
+    {
+        public readonly int reqtype;
+        public readonly int ercode;
+
+        public CommonErrorResponse(int reqtype, int ercode)
+        {
+            this.reqtype = reqtype;
+            this.ercode = ercode;
+        }
+    }
     /*
      * 송신(unity) 예제
      *  

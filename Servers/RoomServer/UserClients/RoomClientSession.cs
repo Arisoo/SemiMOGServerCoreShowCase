@@ -1,4 +1,5 @@
 ﻿using Common.DTO;
+using Common.DTO.GameRoom;
 using Microsoft.Extensions.Logging;
 using Server.SocketEngine;
 using Server.SocketEngine.ClientSessions;
@@ -12,16 +13,43 @@ using System.Text;
 using System.Threading.Tasks;
 
 namespace RoomServer.UserClients
-{
+{    
     public partial class RoomClientSession : TypedPacketSession
     {
+        public enum State
+        {
+            /// <summary>
+            /// 연결만 한 상태
+            ///     EnterGameRoom
+            /// </summary>
+            UnAuth,
+            /// <summary>
+            /// EnterGameRoom 완료 대기중
+            ///     GameRoom안에서 비동기적으로 입장 및 해당 플레이어의 정보를 DB에서 읽어옴
+            /// </summary>
+            WaitForEnterRoom,
+            /// <summary>
+            /// EnterGameRoom이 완료되어 정상적으로 Rooom Event를 요청 가능한 상태
+            /// InRoom 에서의 Player상태는 RoomPlayer등이 관리함,
+            /// RoomClientSession은 송수신역할+토큰인증
+            /// </summary>
+            InRoom,
+            /// <summary>
+            /// 명시적으로 끊었거나, 헬스체크가 안되어 좀비 종료 처리중
+            /// </summary>
+            InClose,
+        }
+
+        protected State state = State.UnAuth;
+
         public RoomClientSession(Socket socket, BufferManager bufferManager, ILogger logger) : base(socket, bufferManager, logger)
         {
-
+            bStringBody = false;
         }
 
         protected override async Task DispatchAsync(int type, string body)
         {
+            if (state == State.InClose) return;
             try
             {
                 PacketType packetType = (PacketType)type;
@@ -41,6 +69,7 @@ namespace RoomServer.UserClients
                     return;
                 }
 
+                // 일단 여기선 상태패턴은 쓰지 않고, 상태값 조사만 간단하게 사용
 
                 // -------------------------------------------------------------
                 // [2단계: 세션 및 토큰 갱신]
@@ -57,8 +86,21 @@ namespace RoomServer.UserClients
                     var asn = await validLogInTokenAsync();
                     if (null == asn)
                     {
-                        SendResponse(new ResponseBase { errorcode = (int)ErrorCode.ExpiredSession }, (int)PacketType.CommonErrorResponse);
-                        Close();
+                        // todo 여기서 응답은 MemoryPack 구조로 보내야함
+                        var erres = new CommonErrorResponse(type, (int)ErrorCode.ExpiredSession);
+
+                        // 명시적으로 leaveroom을 날려라
+                        if (State.InRoom == state || State.WaitForEnterRoom == state)
+                        {
+                        }
+
+                            state = State.InClose;
+                        SendMemoryPack<CommonErrorResponse>((int)PacketType.CommonErrorResponse, erres);
+
+                        
+
+                        // [수정] 3초 뒤 종료 호출 (Fire-and-forget)
+                        DelayedClose(3000);
                         return;
                     }
                     accountSessionNode = asn;

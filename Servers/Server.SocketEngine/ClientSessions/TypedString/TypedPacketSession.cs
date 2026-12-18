@@ -20,6 +20,8 @@ namespace Server.SocketEngine.ClientSessions
     {
         public AccountSessionNode? accountSessionNode;
 
+        protected bool bStringBody = true;
+
         public TypedPacketSession(Socket socket, BufferManager bufferManager, ILogger logger) : base(socket, bufferManager, logger)
         {
             
