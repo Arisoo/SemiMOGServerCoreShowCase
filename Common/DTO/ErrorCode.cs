@@ -24,5 +24,7 @@
         NotEnoughStamina,
 
         Match_AlreadyQueued,
+
+        Room_NotFound,
     }
 }

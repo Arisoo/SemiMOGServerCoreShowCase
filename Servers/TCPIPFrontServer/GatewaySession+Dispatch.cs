@@ -17,7 +17,7 @@ using TCPIPFrontServer.UserClient.Requests;
 
 namespace TCPIPFrontServer
 {
-    public partial class GatewayClientSession : TypedPacketSession
+    public partial class GatewayClientSession : TypedStringSession
     {
         
         // =========================================================================

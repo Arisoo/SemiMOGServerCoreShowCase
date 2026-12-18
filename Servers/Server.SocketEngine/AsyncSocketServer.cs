@@ -3,15 +3,7 @@ using Microsoft.Extensions.Logging;
 using System.Net;
 using System.Net.Sockets;
 
-// c/c++ struct memcpy 직렬화 구현 using MemoryPack; packagename => MemoryPack
 
-[MemoryPackable]
-public partial struct MovePacket
-{
-    public float X;
-    public float Y;
-    public float Z;
-}
 
 // 싱글쓰레드에 가까웠던 3.5 SocketAsyncEventArgs core 라이브러리를 .net 8 async zero gc 에 맞게 포팅!
 

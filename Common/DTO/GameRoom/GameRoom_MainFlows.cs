@@ -102,4 +102,72 @@ namespace Common.DTO.GameRoom
         }
     }
 
+    /// <summary>
+    /// RoomClientSession이 GameRoom에 보낼대는 이걸 보낸다.
+    /// </summary>
+    public readonly partial struct EnterPlayerRequest
+    {        
+        public readonly long AccountIdx;
+
+        public EnterPlayerRequest(long accidx)
+        {
+            AccountIdx = accidx;
+        }
+    }
+
+    [MemoryPackable]
+    public readonly partial struct GameRoom_Ready_Request
+    {
+        public readonly long AccountIdx;
+
+        public GameRoom_Ready_Request(long accidx)
+        {
+            AccountIdx = accidx;
+        }
+    }
+
+    [MemoryPackable]
+    public readonly partial struct GameRoom_Char_Move_Request
+    {
+        public readonly long AccountIdx;
+        public readonly float x;
+        public readonly float y;
+        public readonly float z;
+
+        public GameRoom_Char_Move_Request(long accidx, float x, float y, float z)
+        {
+            AccountIdx = accidx;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+        }
+    }
+    [MemoryPackable]
+    public readonly partial struct GameRoom_Char_Skill_Request
+    {
+        public readonly long AccountIdx;
+        public readonly float x;
+        public readonly float y;
+        public readonly float z;
+        public readonly int skillid;
+
+        public GameRoom_Char_Skill_Request(long accidx, float x, float y, float z, int skillid)
+        {
+            AccountIdx = accidx;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.skillid = skillid;
+        }
+    }
+    [MemoryPackable]
+    public readonly partial struct GameRoom_Leave_Request
+    {
+        public readonly long AccountIdx;
+
+        public GameRoom_Leave_Request(long accidx)
+        {
+            AccountIdx = accidx;
+        }
+    }
 }

@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Server.SocketEngine.ClientSessions
 {
-    public abstract partial class TypedPacketSession : AsyncSocket
+    public abstract partial class TypedStringSession : AsyncSocket
     {
         /// <summary>
         /// 실제 메시지 처리 구현

@@ -8,6 +8,24 @@ using Microsoft.Extensions.Logging;
 
 using ServerCommon;
 
+
+/*
+ 룸서버 아키텍쳐 요점
+
+1 실시간 MOBA 전용 Fast-Path 아키텍처
+    SAEA + MemoryPack
+    MOBA의 초저지연 요구사항에 맞춘 struct, switch 처리 구조 
+    Zero-GC
+    CPU 캐시 적중률 및 vtable 간접 호출 오버헤드 제거
+
+2 gRPC 통한 서버 통신
+    gRPC 스펙 예제를 보여주기 위함
+    이부분도 1번에 초점을 맞추면 SAEA 기반으로 1번 기준으로 작성한 client-server 방식으로 교체
+    
+ 
+ */
+
+
 namespace RoomServer
 {
     public class Program

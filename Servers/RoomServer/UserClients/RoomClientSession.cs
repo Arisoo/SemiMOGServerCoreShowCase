@@ -1,5 +1,6 @@
 ﻿using Common.DTO;
 using Common.DTO.GameRoom;
+using MemoryPack;
 using Microsoft.Extensions.Logging;
 using Server.SocketEngine;
 using Server.SocketEngine.ClientSessions;
@@ -14,8 +15,16 @@ using System.Threading.Tasks;
 
 namespace RoomServer.UserClients
 {    
-    public partial class RoomClientSession : TypedPacketSession
+    public partial class RoomClientSession : TypedBinarySession
     {
+        //protected static Dictionary<PacketType, GameRoomRequestType> tossTypeMaps = new Dictionary<PacketType, GameRoomRequestType>
+        //{
+        //    { PacketType.GameRoom_Enter_Request, GameRoomRequestType.GameRoom_Enter_Request },
+        //    { PacketType.GameRoom_Ready_Request, GameRoomRequestType.GameRoom_Ready_Request },
+        //    { PacketType.GameRoom_Char_Move_Request, GameRoomRequestType.GameRoom_Char_Move_Request },
+        //    { PacketType.GameRoom_Char_Skill_Request, GameRoomRequestType.GameRoom_Char_Skill_Request },
+        //    { PacketType.GameRoom_Leave_Request, GameRoomRequestType.GameRoom_Leave_Request },
+        //};
         public enum State
         {
             /// <summary>
@@ -32,6 +41,7 @@ namespace RoomServer.UserClients
             /// EnterGameRoom이 완료되어 정상적으로 Rooom Event를 요청 가능한 상태
             /// InRoom 에서의 Player상태는 RoomPlayer등이 관리함,
             /// RoomClientSession은 송수신역할+토큰인증
+            /// Player의 상태까지 RoomClientSession으로 올리면, GameRoom에 토스하지 않고 RoomClientSession 단계서 필터링이 가능하다.
             /// </summary>
             InRoom,
             /// <summary>
@@ -40,14 +50,14 @@ namespace RoomServer.UserClients
             InClose,
         }
 
-        protected State state = State.UnAuth;
+        public State state = State.UnAuth;
 
         public RoomClientSession(Socket socket, BufferManager bufferManager, ILogger logger) : base(socket, bufferManager, logger)
         {
-            bStringBody = false;
+            
         }
 
-        protected override async Task DispatchAsync(int type, string body)
+        protected override async Task DispatchAsync(int type, byte[] bodyBytes)
         {
             if (state == State.InClose) return;
             try
@@ -93,8 +103,8 @@ namespace RoomServer.UserClients
                         if (State.InRoom == state || State.WaitForEnterRoom == state)
                         {
                         }
-
-                            state = State.InClose;
+                        
+                        state = State.InClose;
                         SendMemoryPack<CommonErrorResponse>((int)PacketType.CommonErrorResponse, erres);
 
                         
@@ -107,15 +117,23 @@ namespace RoomServer.UserClients
 
                 }
 
+                // gc 최소화를 위해 멤버함수 호출 형태로 처리
+
                 // -------------------------------------------------------------
                 // [3단계: 비즈니스 로직 디스패치]
                 //  TCPIPFrontServer(Gateway)는 request per thread , API 형태로 처리하니 여기서 곧바로 로직 처리를 호출
                 // -------------------------------------------------------------
                 switch (packetType)
                 {
-                    case PacketType.GameRoom_Enter_Request:
-                        
-                        break;
+                    case PacketType.GameRoom_Enter_Request: await onEnterGameRoomRequestAsync((int)packetType, bodyBytes); break;
+
+                    case PacketType.GameRoom_Leave_Request: await onLeaveGameAsync((int)packetType, bodyBytes); break;
+
+                    case PacketType.GameRoom_Ready_Request: await onReadyAsync((int)packetType, bodyBytes); break;
+
+                    case PacketType.GameRoom_Char_Move_Request: await onCharMoveAsync((int)packetType, bodyBytes); break;
+
+                    case PacketType.GameRoom_Char_Skill_Request: await onCharSkillAsync((int)packetType, bodyBytes); break;
 
                     default:
                         Close();

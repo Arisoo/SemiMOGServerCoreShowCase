@@ -8,6 +8,10 @@ using System.Threading.Tasks;
 
 namespace RoomServer.GameRooms
 {
+    /// <summary>
+    /// userclient가 보내는 메시지를 Event 객체 인스턴싱 하지 않고, struct를 그대로 큐잉하고, 처리는 메소드로 처리한다.
+    ///     왜: GC등을 최소화하여 빠른 응답속도를 높이기 위함
+    /// </summary>
     public partial class GameRoom
     {
         public readonly string Key;
@@ -15,7 +19,7 @@ namespace RoomServer.GameRooms
         /// <summary>
         /// RoomClientSession 들이 보내는 메시지를 보관하고 루프 첫 단계서 처리함
         /// </summary>
-        private readonly Channel<ClientMessage> _inboundChannel = Channel.CreateUnbounded<ClientMessage>(new UnboundedChannelOptions { SingleReader = true, SingleWriter = false });
+        public readonly Channel<Compact64BMessage> InboundChannelOnStruct = Channel.CreateUnbounded<Compact64BMessage>(new UnboundedChannelOptions { SingleReader = true, SingleWriter = false });
 
         public GameRoom(string k)
         {
@@ -38,13 +42,13 @@ namespace RoomServer.GameRooms
                 while (!ct.IsCancellationRequested && await timer.WaitForNextTickAsync(ct))
                 {
                     // 1. 인바운드 큐/채널 처리 (소비)
-                    ProcessInboundMessages();
+                    await ProcessInboundMessages();
 
                     // 2. 룸 월드 시뮬레이션 (이동, 스킬, 쿨다운 등)
-                    UpdateGameWorld();
+                    await UpdateGameWorld();
 
                     // 3. 브로드캐스트 아웃바운드 패킷 생성 및 전송
-                    BroadcastState();
+                    await BroadcastState();
                 }
             }
             catch (OperationCanceledException) { /* 정상 종료 */ }
@@ -56,14 +60,14 @@ namespace RoomServer.GameRooms
         }
 
         private const int MaxProcessPerTick = 100; // 2~4인 MOBA에선 100개도 이미 비정상적 수치
-        private void ProcessInboundMessages() 
+        private async Task ProcessInboundMessages() 
         {
             int processedCount = 0;
 
             // 비동기 대기가 아닌, 현재 시점에 버퍼에 있는 것만 non-blocking으로 즉시 비움
-            while (_inboundChannel.Reader.TryRead(out var message))
+            while (InboundChannelOnStruct.Reader.TryRead(out var message))
             {
-                //ExecuteMessage(message);
+                ExecuteMessage(ref message);
                 processedCount++;
 
                 if (processedCount >= MaxProcessPerTick)
@@ -76,8 +80,8 @@ namespace RoomServer.GameRooms
                 }
             }
         }
-        private void UpdateGameWorld() { }
-        private void BroadcastState() { }
+        private async Task UpdateGameWorld() { }
+        private async Task BroadcastState() { }
         private void HandleRoomCrash(Exception ex) { }
     }
 }

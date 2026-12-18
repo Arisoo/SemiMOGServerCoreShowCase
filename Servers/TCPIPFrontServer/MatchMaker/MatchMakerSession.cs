@@ -163,7 +163,7 @@ namespace TCPIPFrontServer.MatchMaker
         private bool OnMatchFound(MatchFindNotification noti)
         {
             // Gateway 메모리에 상주 중인 클라이언트 소켓 세션으로 패킷 포워딩
-            var ts = TypedPacketSession.Find(noti.Playersessionid);
+            var ts = TypedStringSession.Find(noti.Playersessionid);
             GatewayClientSession? gs = ts as GatewayClientSession;
             if (null == gs || null == gs.curQueueMatch || noti.MatchTicketId != gs.curQueueMatch.ticket) return false;
 

@@ -1,4 +1,5 @@
 ﻿using Common.DTO;
+using Common.DTO.GameRoom;
 using RoomServer.UserClients;
 using System;
 using System.Collections.Concurrent;
@@ -37,32 +38,33 @@ namespace RoomServer.GameRooms
     [StructLayout(LayoutKind.Explicit)]
     public struct PacketPayloadUnion
     {
-        //[FieldOffset(0)] public MovePacket Move;     // 12 bytes
-        //[FieldOffset(0)] public AttackPacket Attack; // 16 bytes
-        //[FieldOffset(0)] public SkillPacket Skill;   // 24 bytes
-
+        // 이름은 패킷이름과 동일하게!
+        [FieldOffset(0)] public EnterPlayerRequest GameRoom_Enter_Request;
+        [FieldOffset(0)] public GameRoom_Ready_Request GameRoom_Ready_Request;
+        [FieldOffset(0)] public GameRoom_Char_Move_Request GameRoom_Char_Move_Request;
+        [FieldOffset(0)] public GameRoom_Char_Skill_Request GameRoom_Char_Skill_Request;
+        [FieldOffset(0)] public GameRoom_Leave_Request GameRoom_Leave_Request;
     }
 
     /// <summary>
-    /// 이 인스턴스를 GameRoom.Channel에 푸슁한다.
-    ///     구조체 생성은 GC 할당이 0에 가깝다.
-    ///     64바이트를 넘어가면 object 보다 성능이 더 떨어질 수 있다.
-    ///     만약 Payload가 64바이트여서 ClientMessage가 88바이트가 된다면?
-    ///         치명적인 결함은 아닙니다.캐시 라인을 1개가 아닌 **2개(128바이트 블록)** 에 걸쳐 사용하게 될 뿐입니다.
+    /// 64 바이트 이내의 SAEA에서 생성된 바디를 토스할때
+    /// 서버내에서 완료처리등이 필요할때(예: CompletedPlayerInfoLoading)
     /// </summary>
-    public struct ClientMessage
+    public struct Compact64BMessage
     {
-        public PacketType PacketId;
+        public GameRoomRequestType PacketId;
         public RoomClientSession Sender;
         /// <summary>
         /// PacketI에 맞는 Payload.??? 을 쓰도록
         ///     그대로 ref를 넘기기 위해 이 구조를 사용했음
         /// </summary>
         public PacketPayloadUnion Payload;
-        /// <summary>
-        /// 64바이트를 초과하는 구조체는 여기로 처리할것
-        /// </summary>
-        public object? RefPayload; // 채팅(string) 등 드물게 참조 타입이 필요한 패킷용
+
+        public Compact64BMessage(GameRoomRequestType id, RoomClientSession rc)
+        {
+            PacketId = id;
+            Sender = rc;
+        }
     }
 
     /* ClientMessage and GameRoom._inboundChannel

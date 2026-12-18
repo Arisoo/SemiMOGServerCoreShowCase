@@ -1,4 +1,5 @@
-﻿using Server.Network.Grpc;
+﻿using MySqlX.XDevAPI;
+using Server.Network.Grpc;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -11,6 +12,12 @@ namespace RoomServer.GameRooms
     public partial class GameRoom
     {
         protected static ConcurrentDictionary<string, GameRoom> gamerooms = new ConcurrentDictionary<string, GameRoom>();
+
+        public static GameRoom Find(string Key)
+        {
+            gamerooms.TryGetValue(Key, out var room);
+            return room;
+        }
 
         /// <summary>
         /// GameRoom을 생성하고, 해당룸의 Loop를 곧바로 시작 시킨다.

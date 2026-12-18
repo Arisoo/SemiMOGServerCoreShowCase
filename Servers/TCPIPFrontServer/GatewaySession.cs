@@ -32,7 +32,7 @@ namespace TCPIPFrontServer
     /// 이 객체가 클라이언트 연결 컨트롤러에 해당 된다.
     ///     재사용될 부분을 Server.SocketEngine.TypedPacketSession 으로 뺀다.
     /// </summary>
-    public partial class GatewayClientSession : TypedPacketSession
+    public partial class GatewayClientSession : TypedStringSession
     {        
         public GatewayClientSession(Socket socket, BufferManager bufferManager, ILogger logger) : base(socket, bufferManager, logger) 
         {

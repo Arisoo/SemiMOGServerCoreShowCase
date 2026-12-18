@@ -10,9 +10,14 @@ namespace Common.DTO.GameRoom
     public enum GameRoomRequestType : ushort
     {
         // Fast Path (Struct) 영역: 1 ~ 999
-        Move = 1,
-        Attack = 2,
-        Skill = 3,
+        GameRoom_Enter_Request = 1,
+        PlayerInfo_Load_Complete,
+
+        GameRoom_Ready_Request,
+        GameRoom_Char_Move_Request,
+        GameRoom_Char_Skill_Request,
+        GameRoom_Leave_Request,
+
 
         // Slow Path (Big/Ref) 영역: 1000 ~
         Chat = 1000,

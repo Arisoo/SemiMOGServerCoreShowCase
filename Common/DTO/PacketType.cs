@@ -17,6 +17,11 @@ namespace Common.DTO
 
         GameRoom_Enter_Request,
 
+        GameRoom_Ready_Request,
+        GameRoom_Char_Move_Request,
+        GameRoom_Char_Skill_Request,
+        GameRoom_Leave_Request,
+
         Client_Range_End = 100000000,
 
         Server_Range_Start = 200000000,

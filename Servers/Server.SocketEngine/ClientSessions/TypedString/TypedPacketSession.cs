@@ -16,13 +16,13 @@ namespace Server.SocketEngine.ClientSessions
 {
     // tcpip 연결유지 + redis 토큰검증 UserClientSession 공통 클래스 준비 중
     //public partial class TypedPacketSession : AsyncSocket
-    public abstract partial class TypedPacketSession : AsyncSocket
+    public abstract partial class TypedStringSession : AsyncSocket
     {
         public AccountSessionNode? accountSessionNode;
 
         protected bool bStringBody = true;
 
-        public TypedPacketSession(Socket socket, BufferManager bufferManager, ILogger logger) : base(socket, bufferManager, logger)
+        public TypedStringSession(Socket socket, BufferManager bufferManager, ILogger logger) : base(socket, bufferManager, logger)
         {
             
             _packetChannel = Channel.CreateUnbounded<(int type, string body)>(new UnboundedChannelOptions
@@ -114,7 +114,7 @@ namespace Server.SocketEngine.ClientSessions
                         _accumBuffer.AsSpan(processedOffset + HeaderSize, bodyLength));
                 }
 
-                // 여기서 enqueue등을 하지 않고 곧바로 message processing 해도 됨
+                // 여기서 enqueue등을 하지 않고 곧바로 message processing 해도 되지만, none-async 에서 await 흉내는 original 처럼 자원최적화를 안해준다.
                 // await 하지 않고 채널 큐에 즉시 밀어 넣음 (Non-blocking, 0ms 즉시 반환)
                 // 실제 await DispatchAsync는 백그라운드 태스크에서 순서대로 하나씩 처리됨!
                 _packetChannel.Writer.TryWrite((packetType, body));
@@ -141,11 +141,11 @@ namespace Server.SocketEngine.ClientSessions
             _sessionMap.TryRemove(SessionId, out _);
         }
 
-        protected static readonly ConcurrentDictionary<long, TypedPacketSession> _sessionMap = new();
+        protected static readonly ConcurrentDictionary<long, TypedStringSession> _sessionMap = new();
 
 
         // 외부(매치메이커 완료 패킷 등)에서 세션을 찾을 때
-        public static TypedPacketSession? Find(long sessionId)
+        public static TypedStringSession? Find(long sessionId)
         {
             _sessionMap.TryGetValue(sessionId, out var session);
             return session;
