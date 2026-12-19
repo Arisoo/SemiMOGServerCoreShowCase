@@ -26,5 +26,6 @@
         Match_AlreadyQueued,
 
         Room_NotFound,
+        Room_Closed,
     }
 }

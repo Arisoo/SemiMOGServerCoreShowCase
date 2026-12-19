@@ -5,7 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-
+using RoomServer.DBMediators;
 using ServerCommon;
 
 
@@ -35,12 +35,15 @@ namespace RoomServer
         public static string RoomIP = "127.0.0.1";
         public static int RoomPort = 19999;
 
+        public static DBQueryExecutor theDBQueryExecutor = new DBQueryExecutor();
         public static async Task Main(string[] args)
         {
             // todo 자신의 public ip를 RoomIP에 대입(파라미터가 아니라, 자동처리 로직이 필요)
 
             AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
             AppDomain.CurrentDomain.UnhandledException += new UnhandledExceptionEventHandler(CrushReport.UnhandledException);
+
+            theDBQueryExecutor.Start();
 
             // systemd, alb healthcheck 용으로 초경량 aspnetcore 사용
             //  mvc, route 등 부가적인 등록을 안하면 된다.

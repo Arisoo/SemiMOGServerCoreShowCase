@@ -16,7 +16,7 @@ namespace RoomServer.UserClients
     public partial class RoomClientSession : TypedBinarySession
     {
         public GameRoom theGameRoom;
-        protected void sendCommonErrorResponse(int reqtype, int ercode)
+        public void SendCommonErrorResponse(int reqtype, int ercode)
         {
             var erres = new CommonErrorResponse(reqtype, ercode);
             SendMemoryPack<CommonErrorResponse>((int)PacketType.CommonErrorResponse, erres);
@@ -25,7 +25,7 @@ namespace RoomServer.UserClients
         {
             if(RoomClientSession.State.UnAuth != state)
             {
-                sendCommonErrorResponse(reqtype, (int)ErrorCode.ExpiredSession);
+                SendCommonErrorResponse(reqtype, (int)ErrorCode.ExpiredSession);
                 return;
             }
 
@@ -34,7 +34,7 @@ namespace RoomServer.UserClients
             var rtobj = await TokenManager.ValidLogInTokenAsync(req.LoginToken.ToString(), req.ContentsTicket);
             if (null == rtobj)
             {
-                sendCommonErrorResponse(reqtype, (int)ErrorCode.ExpiredSession);
+                SendCommonErrorResponse(reqtype, (int)ErrorCode.ExpiredSession);
                 return;
             }
             accountSessionNode = rtobj;
@@ -43,7 +43,7 @@ namespace RoomServer.UserClients
             var gr = GameRooms.GameRoom.Find(req.RoomToken.ToString());
             if(null == gr)
             {
-                sendCommonErrorResponse(reqtype, (int)ErrorCode.Room_NotFound);
+                SendCommonErrorResponse(reqtype, (int)ErrorCode.Room_NotFound);
                 return;
             }
 
@@ -53,7 +53,7 @@ namespace RoomServer.UserClients
             payload.Payload.GameRoom_Enter_Request = msg;
             payload.Sender = this;
             //gr.InboundChannelOnStruct.Writer.
-            gr.InboundChannelOnStruct.Writer.TryWrite(payload);
+            gr.PushCompactMessage(ref payload);
 
             state = State.WaitForEnterRoom;
         }

@@ -2,6 +2,7 @@
 using Common.DTO.GameRoom;
 using MemoryPack;
 using Microsoft.Extensions.Logging;
+using RoomServer.GameRooms;
 using Server.SocketEngine;
 using Server.SocketEngine.ClientSessions;
 using ServerCommon.DBMediator.Models;
@@ -66,13 +67,7 @@ namespace RoomServer.UserClients
                 
                 // -------------------------------------------------------------
                 // [1단계: 사전 검증] '미정의 패킷'과 'Response 패킷' 차단!
-                // -------------------------------------------------------------
-                //if (!AllowedClientPackets.Contains(packetType))
-                //{
-                //    // 정의되지 않았거나, 서버 전용(Response 등) 패킷을 쐈다면 즉시 차단
-                //    Close();
-                //    return;
-                //}
+                // -------------------------------------------------------------                
                 if (packetType <= PacketType.Client_Range_Start || packetType >= PacketType.Client_Range_End)
                 {
                     Close();
@@ -95,8 +90,7 @@ namespace RoomServer.UserClients
 
                     var asn = await validLogInTokenAsync();
                     if (null == asn)
-                    {
-                        // todo 여기서 응답은 MemoryPack 구조로 보내야함
+                    {                        
                         var erres = new CommonErrorResponse(type, (int)ErrorCode.ExpiredSession);
 
                         // 명시적으로 leaveroom을 날려라
@@ -140,6 +134,12 @@ namespace RoomServer.UserClients
                         return;
                 }
 
+            }
+            catch(GameRoomClosedException ex)
+            {
+                state = State.InClose;
+                SendCommonErrorResponse(type,(int)ErrorCode.Room_Closed);
+                DelayedClose(3000);
             }
             catch (Exception ex)
             {

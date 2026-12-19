@@ -28,5 +28,6 @@ namespace RoomServer.GameRooms
         public State state = State.WaitDBSync;
         public long accidx;
         public RoomClientSession clientSession;
+        public GameRoom gameRoom;
     }
 }

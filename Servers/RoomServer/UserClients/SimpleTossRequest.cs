@@ -22,7 +22,7 @@ namespace RoomServer.UserClients
             var req = MemoryPackSerializer.Deserialize<GameRoom_Ready_Request>(bodyBytes);
             Compact64BMessage payload = new Compact64BMessage(Common.DTO.GameRoom.GameRoomRequestType.GameRoom_Ready_Request, this);
             payload.Payload.GameRoom_Ready_Request = req;
-            theGameRoom.InboundChannelOnStruct.Writer.TryWrite(payload);
+            theGameRoom.PushCompactMessage(ref payload);
 
         }
 
@@ -36,7 +36,7 @@ namespace RoomServer.UserClients
             var req = MemoryPackSerializer.Deserialize<GameRoom_Char_Move_Request>(bodyBytes);
             Compact64BMessage payload = new Compact64BMessage(Common.DTO.GameRoom.GameRoomRequestType.GameRoom_Char_Move_Request, this);
             payload.Payload.GameRoom_Char_Move_Request = req;
-            theGameRoom.InboundChannelOnStruct.Writer.TryWrite(payload);
+            theGameRoom.PushCompactMessage(ref payload);
 
         }
 
@@ -51,7 +51,7 @@ namespace RoomServer.UserClients
             var req = MemoryPackSerializer.Deserialize<GameRoom_Char_Skill_Request>(bodyBytes);
             Compact64BMessage payload = new Compact64BMessage(Common.DTO.GameRoom.GameRoomRequestType.GameRoom_Char_Skill_Request, this);
             payload.Payload.GameRoom_Char_Skill_Request = req;
-            theGameRoom.InboundChannelOnStruct.Writer.TryWrite(payload);
+            theGameRoom.PushCompactMessage(ref payload);
 
         }
 
@@ -66,7 +66,7 @@ namespace RoomServer.UserClients
             var req = MemoryPackSerializer.Deserialize<GameRoom_Leave_Request>(bodyBytes);
             Compact64BMessage payload = new Compact64BMessage(Common.DTO.GameRoom.GameRoomRequestType.GameRoom_Leave_Request, this);
             payload.Payload.GameRoom_Leave_Request = req;
-            theGameRoom.InboundChannelOnStruct.Writer.TryWrite(payload);
+            theGameRoom.PushCompactMessage(ref payload);
 
         }
     }
