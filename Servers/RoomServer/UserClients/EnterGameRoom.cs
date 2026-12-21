@@ -13,13 +13,16 @@ using System.Threading.Tasks;
 
 namespace RoomServer.UserClients
 {
+    /// <summary>
+    /// onXXXX: 클라이언트가 보낸 메시지/패키을 실제 처리하는 함수, 순차적으로 1개씩 처리된다.
+    /// </summary>
     public partial class RoomClientSession : TypedBinarySession
     {
         public GameRoom theGameRoom;
         public void SendCommonErrorResponse(int reqtype, int ercode)
         {
             var erres = new CommonErrorResponse(reqtype, ercode);
-            SendMemoryPack<CommonErrorResponse>((int)PacketType.CommonErrorResponse, erres);
+            SendMemoryPack<CommonErrorResponse>((int)PacketType.CommonErrorResponse, ref erres);
         }
         private async Task onEnterGameRoomRequestAsync(int reqtype, byte[] bodyBytes)
         {
@@ -40,6 +43,7 @@ namespace RoomServer.UserClients
             accountSessionNode = rtobj;
             _lastRedisRefreshTime = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
+            // theGameRoom 레퍼런싱은 GameRoom 안에서 처리하니 여기선 던져만 준다.
             var gr = GameRooms.GameRoom.Find(req.RoomToken.ToString());
             if(null == gr)
             {

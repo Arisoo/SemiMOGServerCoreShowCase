@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Channels;
 using System.Threading.Tasks;
@@ -67,13 +68,23 @@ namespace Server.SocketEngine.ClientSessions
             }
         }
 
-        public long _lastRecvTime;
+        protected long _lastRecvTime = Environment.TickCount64;
+        /// <summary>
+        /// SAEA 수신 핸들러에서 패킷을 1바이트라도 정상 수신했을 때 호출
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void UpdateLastRecvTime()
+        {
+            // 락 없이 원자적으로 최신 틱 갱신
+            Interlocked.Exchange(ref _lastRecvTime, Environment.TickCount64);
+        }
+        public long LastRecvTime => Volatile.Read(ref _lastRecvTime);
         public long _lastRedisRefreshTime;
         protected const long RedisRefreshGapMS = 10 * 1000;
 
         // 1. 패킷 누적용 내부 버퍼 (최대 수용 크기: 예 64KB)
-        protected const int HeaderSize = 8; // int size(4) + int type(4)
-        protected const int MaxPacketSize = 1024 * 64; // 1개의 최대 크기
+        public const int HeaderSize = 8; // int size(4) + int type(4)
+        public const int MaxPacketSize = 1024 * 64; // 1개의 최대 크기
 
         protected const int MaxNagledPacketCount = 10;
         /// <summary>
@@ -98,7 +109,8 @@ namespace Server.SocketEngine.ClientSessions
                 return;
             }
 
-            _lastRecvTime = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            //_lastRecvTime = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            UpdateLastRecvTime();
 
             // [1] 방금 수신된 바이트들을 누적 버퍼 꼬리에 이어 붙임
             Buffer.BlockCopy(buffer, offset, _accumBuffer, _dataSize, count);
@@ -168,9 +180,12 @@ namespace Server.SocketEngine.ClientSessions
             _dataSize = unhandledBytes; // 누적된 잔여 바이트 수 갱신
         }
 
-        protected override void OnClose()
+        protected override void OnProcessAfterClose()
         {
             _sessionMap.TryRemove(SessionId, out _);
+
+            // ProcessQueueLoopAsync 종료
+            _packetChannel.Writer.TryComplete();
         }
 
         protected static readonly ConcurrentDictionary<long, TypedBinarySession> _sessionMap = new();
@@ -213,7 +228,7 @@ namespace Server.SocketEngine.ClientSessions
         // =========================================================================
         // 2. MemoryPack 기반 제네릭 전송 (선택 구현: MemoryPack의 고속 직렬화 활용)
         // =========================================================================
-        public void SendMemoryPack<T>(int packettype, T message)
+        public void SendMemoryPack<T>(int packettype, ref T message)
         {
             // MemoryPack을 통해 byte[] 직렬화
             byte[] bodyBytes = MemoryPackSerializer.Serialize(message);
@@ -265,6 +280,52 @@ namespace Server.SocketEngine.ClientSessions
             // 완성된 byte[]는 불변(Read-only) 데이터이므로 
             // 100명의 SendQueue가 동일한 참조를 공유해도 100% 안전합니다!
             PostSendAsync(completePacketBuffer, 0, size);
+        }
+
+        public static byte[]? MakeMessage<T>(int packettype, ref T message)
+        {
+            byte[] bodyBytes = MemoryPackSerializer.Serialize(message);
+            int size = HeaderSize + bodyBytes.Length;
+
+            // [보안 및 규격 검증] 
+            // SendResponse뿐만 아니라 외부에서 Send를 직접 부를 때도 모두 보호되도록 검증을 일원화!
+            if (size > MaxPacketSize)
+            {
+                // TODO: CommonLogger 로깅
+                Console.WriteLine($"[Protocol Error] Packet size {size} exceeds MaxPacketSize {MaxPacketSize}");
+                return null;
+            }
+
+            // [2] 딱 필요한 크기(size)만큼 버퍼를 생성하고 데이터 기록
+            byte[] sendBuffer = GC.AllocateUninitializedArray<byte>(size);
+
+            // 헤더 기록 (Size, PacketType)
+            BinaryPrimitives.WriteInt32LittleEndian(sendBuffer.AsSpan(0, 4), size);
+            BinaryPrimitives.WriteInt32LittleEndian(sendBuffer.AsSpan(4, 4), packettype);
+
+            // 바디 복사 (Buffer.BlockCopy 대신 Span.CopyTo 사용: Span/배열 모두 지원)
+            bodyBytes.CopyTo(sendBuffer.AsSpan(HeaderSize));
+            return sendBuffer;
+        }
+
+        /// <summary>
+        /// 일명 브로드캐스팅
+        ///     1개의 공유된 메시지를 receivers들에게 전송
+        ///     원본(message)을 훼손하지 않기에 내부에선 receivers 수만큼 복제할 필요가 없다.
+        /// </summary>
+        /// <typeparam name="T"></typeparam>
+        /// <param name="packettype"></param>
+        /// <param name="message"></param>
+        /// <param name="receivers"></param>
+        public static void SendSharedMessage<T>(int packettype, ref T message, List<TypedBinarySession> receivers)
+        {
+            byte[]? bodyBytes = MakeMessage<T>(packettype, ref message);
+            if (null == bodyBytes) return;
+
+            foreach (var receiver in receivers)
+            {
+                receiver.SendRawPacket(bodyBytes, bodyBytes.Length);
+            }
         }
     }
 }

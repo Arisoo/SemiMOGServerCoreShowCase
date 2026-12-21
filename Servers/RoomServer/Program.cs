@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RoomServer.DBMediators;
+using Server.SocketEngine.ClientSessions;
 using ServerCommon;
 
 
@@ -115,6 +116,8 @@ namespace RoomServer
             {
                 ServerCommon.Log.LogConfigUtil.RemoveConsoleAppender("ConsoleAppender");
             }
+
+            TypedBinarySession.StartHealthCheck(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(30));
 
             await app.RunAsync();
         }

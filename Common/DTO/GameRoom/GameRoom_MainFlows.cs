@@ -5,6 +5,15 @@ using System.Text;
 
 namespace Common.DTO.GameRoom
 {
+    /// <summary>
+    /// error응답은 이 구조로 보낸다.
+    ///     response 마다 ercode를 담으면 4바이트 손해가 있으니
+    ///     그래서 클라이언트는 CommonErrorResponse와 최근에 보낸 reqtype을 저장해둬야한다.
+    ///     당연히 request-response 짝이 필요한 요청은 response가 올때까지 다음 request를 날려선 안된다.
+    ///     Push라고 끝나는 클라이언트가 보내는 메시지는 응답을 기다려야하는 구조가 아닌 경우엔 매번 날리면된다.
+    ///     error 응답은 request가 아닌 상황에서 일방적으로 올 수 있다.
+    ///         예: 치트판단으로 인한 연결 종료, 중복로그인등으로 인한 세션만료
+    /// </summary>
     [MemoryPackable]
     public readonly partial struct CommonErrorResponse
     {
@@ -104,6 +113,8 @@ namespace Common.DTO.GameRoom
 
     /// <summary>
     /// RoomClientSession이 GameRoom에 보낼대는 이걸 보낸다.
+    /// client don't use it
+    /// for server internal
     /// </summary>
     public readonly partial struct EnterPlayerRequest
     {        
@@ -112,6 +123,17 @@ namespace Common.DTO.GameRoom
         public EnterPlayerRequest(long accidx)
         {
             AccountIdx = accidx;
+        }
+    }
+
+    [MemoryPackable]
+    public readonly partial struct GameRoom_BeReady_Notification
+    {
+        public readonly int timeoutmax;
+
+        public GameRoom_BeReady_Notification(int tomax)
+        {
+            timeoutmax = tomax;
         }
     }
 
@@ -127,14 +149,36 @@ namespace Common.DTO.GameRoom
     }
 
     [MemoryPackable]
-    public readonly partial struct GameRoom_Char_Move_Request
+    public readonly partial struct GameRoom_Ready_Response
+    {
+        public readonly long AccountIdx;
+
+        public GameRoom_Ready_Response(long accidx)
+        {
+            AccountIdx = accidx;
+        }
+    }
+
+    [MemoryPackable]
+    public readonly partial struct GameRoom_Start_Notification
+    {
+        public readonly int tc;
+
+        public GameRoom_Start_Notification(int _tc)
+        {
+            tc = _tc;
+        }
+    }
+
+    [MemoryPackable]
+    public readonly partial struct GameRoom_Move_Push
     {
         public readonly long AccountIdx;
         public readonly float x;
         public readonly float y;
         public readonly float z;
 
-        public GameRoom_Char_Move_Request(long accidx, float x, float y, float z)
+        public GameRoom_Move_Push(long accidx, float x, float y, float z)
         {
             AccountIdx = accidx;
             this.x = x;
@@ -143,7 +187,7 @@ namespace Common.DTO.GameRoom
         }
     }
     [MemoryPackable]
-    public readonly partial struct GameRoom_Char_Skill_Request
+    public readonly partial struct GameRoom_Use_Skill_Push
     {
         public readonly long AccountIdx;
         public readonly float x;
@@ -151,7 +195,7 @@ namespace Common.DTO.GameRoom
         public readonly float z;
         public readonly int skillid;
 
-        public GameRoom_Char_Skill_Request(long accidx, float x, float y, float z, int skillid)
+        public GameRoom_Use_Skill_Push(long accidx, float x, float y, float z, int skillid)
         {
             AccountIdx = accidx;
             this.x = x;

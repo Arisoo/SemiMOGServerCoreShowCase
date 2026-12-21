@@ -60,6 +60,8 @@ namespace RoomServer.UserClients
 
         protected override async Task DispatchAsync(int type, byte[] bodyBytes)
         {
+            // delay closing 중인지 여부만 체크한다.
+            //  healthcheck등의 종료 처리는 Server.SocketEngine 계층에서 수행하도록
             if (state == State.InClose) return;
             try
             {
@@ -99,11 +101,7 @@ namespace RoomServer.UserClients
                         }
                         
                         state = State.InClose;
-                        SendMemoryPack<CommonErrorResponse>((int)PacketType.CommonErrorResponse, erres);
-
-                        
-
-                        // [수정] 3초 뒤 종료 호출 (Fire-and-forget)
+                        SendMemoryPack<CommonErrorResponse>((int)PacketType.CommonErrorResponse, ref erres);
                         DelayedClose(3000);
                         return;
                     }
@@ -125,9 +123,9 @@ namespace RoomServer.UserClients
 
                     case PacketType.GameRoom_Ready_Request: await onReadyAsync((int)packetType, bodyBytes); break;
 
-                    case PacketType.GameRoom_Char_Move_Request: await onCharMoveAsync((int)packetType, bodyBytes); break;
+                    case PacketType.GameRoom_Move_Push: await onCharMoveAsync((int)packetType, bodyBytes); break;
 
-                    case PacketType.GameRoom_Char_Skill_Request: await onCharSkillAsync((int)packetType, bodyBytes); break;
+                    case PacketType.GameRoom_Use_Skill_Push: await onCharSkillAsync((int)packetType, bodyBytes); break;
 
                     default:
                         Close();

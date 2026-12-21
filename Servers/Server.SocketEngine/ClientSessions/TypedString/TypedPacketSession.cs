@@ -136,9 +136,12 @@ namespace Server.SocketEngine.ClientSessions
             _dataSize = unhandledBytes; // 누적된 잔여 바이트 수 갱신
         }
 
-        protected override void OnClose()
+        protected override void OnProcessAfterClose()
         {
             _sessionMap.TryRemove(SessionId, out _);
+
+            // ProcessQueueLoopAsync 종료
+            _packetChannel.Writer.TryComplete();
         }
 
         protected static readonly ConcurrentDictionary<long, TypedStringSession> _sessionMap = new();

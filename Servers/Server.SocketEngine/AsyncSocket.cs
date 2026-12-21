@@ -35,12 +35,12 @@ namespace Server.SocketEngine
         private readonly List<ArraySegment<byte>> _sendPendingList = new(64);
         private const int MaxBatchCount = 64; // 1회 Syscall에 묶을 최대 패킷 수
         private int _isSending = 0;
-        private int _isClosed = 0;
+        protected int _isCloseRequested = 0;
 
         #region interface part AsyncSocket을 상속받은 실제 세션클래스가 구현해야함
         public virtual void OnNewSocket() { }
         protected virtual void OnReceive(byte[] buffer, int offset, int count) { }
-        protected virtual void OnClose() { }
+        protected virtual void OnProcessAfterClose() { }
         #endregion
 
         public AsyncSocket(Socket socket, BufferManager bufferManager, ILogger logger)
@@ -79,12 +79,12 @@ namespace Server.SocketEngine
 
 
         /// <summary>
-        /// 해당 연결 종료 요청
+        /// 해당 연결을 강제로 종료 시키고 OnClose()[후속처리] 를 호출 함
         ///     타계층에서 호출 가능
         /// </summary>
         public void Close()
         {
-            if (Interlocked.Exchange(ref _isClosed, 1) != 0)
+            if (Interlocked.Exchange(ref _isCloseRequested, 1) != 0)
                 return;
 
             try
@@ -108,7 +108,7 @@ namespace Server.SocketEngine
             _recvArgs.Dispose();
             _sendArgs.Dispose();
 
-            OnClose();
+            OnProcessAfterClose();
         }
 
         public void DelayedClose(int milliseconds = 3000)

@@ -1,15 +1,12 @@
-﻿using RoomServer.GameRooms;
-using Server.Network.Grpc;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Channels;
-using System.Threading.Tasks;
-using static Mysqlx.Expect.Open.Types.Condition.Types;
+﻿using System.Threading.Channels;
 
 namespace RoomServer.DBMediators
 {
+    /// <summary>
+    /// GameRoom 맥락에서 일어날 dbquery 독립 task를 루프안에서 파생시키기엔 지연이 큼
+    ///     따라서 이 인스턴스에게 요청을 푸쉬하고
+    ///     실제 독립task db처리는 이 인스턴스가 파생시켜 처리하고, 완료를 GameRoom에게 PushCompactMessage 함.
+    /// </summary>
     public partial class DBQueryExecutor
     {
         private const int MaxConcurrentQueries = 16; // 2코어 환경 추천: 8 ~ 32개 내외
@@ -19,7 +16,7 @@ namespace RoomServer.DBMediators
 
         protected int _isClosed = 0;
 
-        public bool PushCompactMessage(DBQueryRequest message)
+        public bool Push(DBQueryRequest message)
         {
             if (0 != Volatile.Read(ref _isClosed))
             {

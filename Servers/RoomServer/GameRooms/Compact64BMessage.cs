@@ -1,13 +1,7 @@
-﻿using Common.DTO;
-using Common.DTO.GameRoom;
+﻿using Common.DTO.GameRoom;
+using RoomServer.DBMediators;
 using RoomServer.UserClients;
-using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Linq;
 using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace RoomServer.GameRooms
 {
@@ -34,16 +28,17 @@ namespace RoomServer.GameRooms
                 (만약 80B가 되어도 2 캐시라인 수준이라 문제없음)
      */
 
-    // c++의 union 같은 개념
+    // c++의 union similar
     [StructLayout(LayoutKind.Explicit)]
     public struct PacketPayloadUnion
     {
         // 이름은 패킷이름과 동일하게!
         [FieldOffset(0)] public EnterPlayerRequest GameRoom_Enter_Request;
         [FieldOffset(0)] public GameRoom_Ready_Request GameRoom_Ready_Request;
-        [FieldOffset(0)] public GameRoom_Char_Move_Request GameRoom_Char_Move_Request;
-        [FieldOffset(0)] public GameRoom_Char_Skill_Request GameRoom_Char_Skill_Request;
+        [FieldOffset(0)] public GameRoom_Move_Push GameRoom_Move_Push;
+        [FieldOffset(0)] public GameRoom_Use_Skill_Push GameRoom_Use_Skill_Push;
         [FieldOffset(0)] public GameRoom_Leave_Request GameRoom_Leave_Request;
+        [FieldOffset(0)] public LoadPlayerInfoComplete PlayerInfo_Load_Complete;
     }
 
     /// <summary>
@@ -53,14 +48,14 @@ namespace RoomServer.GameRooms
     public struct Compact64BMessage
     {
         public GameRoomRequestType PacketId;
-        public RoomClientSession Sender;
+        public RoomClientSession? Sender;
         /// <summary>
         /// PacketI에 맞는 Payload.??? 을 쓰도록
         ///     그대로 ref를 넘기기 위해 이 구조를 사용했음
         /// </summary>
         public PacketPayloadUnion Payload;
 
-        public Compact64BMessage(GameRoomRequestType id, RoomClientSession rc)
+        public Compact64BMessage(GameRoomRequestType id, RoomClientSession? rc)
         {
             PacketId = id;
             Sender = rc;

@@ -35,7 +35,7 @@ namespace Server.SocketEngine
         /// <param name="count"></param>
         public void PostSendAsync(byte[] data, int offset, int count)
         {
-            if (_isClosed == 1) return;
+            if (0 != Volatile.Read(ref _isCloseRequested)) return;
 
             // 보낼 데이터를 큐에 삽입
             //  ArraySegment는 data를 레퍼런스함~
@@ -50,7 +50,7 @@ namespace Server.SocketEngine
 
         private void FlushSendQueue()
         {
-            if (_isClosed == 1) return;
+            if (0 != Volatile.Read(ref _isCloseRequested)) return;
 
             while (true)
             {

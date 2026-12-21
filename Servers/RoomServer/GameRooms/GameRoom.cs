@@ -15,6 +15,22 @@ namespace RoomServer.GameRooms
     /// </summary>
     public partial class GameRoom
     {
+        public enum GameRoomState
+        {
+            WaitEnter,
+            WaitReady,
+            InPlay,
+            WaitClosing
+        }
+        protected GameRoomState state = GameRoomState.WaitEnter;
+        protected long state_start_tick = Environment.TickCount64;
+
+        public void SetState(GameRoomState s)
+        {
+            this.state = s;
+            state_start_tick = Environment.TickCount64;
+        }
+
         public readonly string Key;
         private readonly CancellationTokenSource _cts = new();
         /// <summary>
@@ -24,10 +40,13 @@ namespace RoomServer.GameRooms
 
         protected int _isClosed = 0;
 
-        public bool PushCompactMessage(ref Compact64BMessage message)
+        protected DateTime _post_closing_dt = DateTime.UtcNow;
+
+        public bool PushCompactMessage(ref Compact64BMessage message, bool bNoThrow = false)
         {
             if (0 != Volatile.Read(ref _isClosed))
             {
+                if (bNoThrow) return false;
                 // 예외를 던져서 처리되게하자
                 throw new GameRoomClosedException();
             }
@@ -74,13 +93,19 @@ namespace RoomServer.GameRooms
             {
                 while (!ct.IsCancellationRequested && await timer.WaitForNextTickAsync(ct))
                 {
+                    // todo 상태패턴 사용여부
+
                     // 1. 인바운드 큐/채널 처리 (소비)
                     await ProcessInboundMessages();
 
-                    // 2. 룸 월드 시뮬레이션 (이동, 스킬, 쿨다운 등)
-                    await UpdateGameWorld();
+                    if (GameRoomState.WaitClosing != state)
+                    {
+                        // 2. 룸 월드 시뮬레이션 (이동, 스킬, 쿨다운 등)
+                        await UpdateGameWorld();
+                    }
 
-
+                    // 좀비나, 종료처리가 완료된 경우 GameRoomClosedException 예외를 던진다.
+                    EnsureActiveState();
                 }
             }
             catch(GameRoomClosedException)
@@ -103,8 +128,8 @@ namespace RoomServer.GameRooms
                 //  여튼 더이상 CancelAsync()는 불필요
                 Interlocked.Exchange(ref _isClosed, 1);
                 InboundChannelOnStruct.Writer.TryComplete();
-
                 gamerooms.TryRemove(Key, out _);
+                DelayedClose();
             }
         }
 
@@ -160,5 +185,84 @@ namespace RoomServer.GameRooms
         private async Task UpdateGameWorld() { }
 
         private void HandleRoomCrash(Exception ex) { }
+
+        private const long WaitEnterTimeoutMs = 15_000;   // EnterRoom이 모두 완료될때까지 대기시간
+        /// <summary>
+        /// ready 신호는 로딩완료이니, 충분히 시간을 여유롭게
+        /// </summary>
+        private const long ReadyTimeoutMs = 999_000;   // 준비 대기
+
+        private const long ClosingTimeoutMs = 99_000;   // 게임결과 처리 대기시간
+
+        private const long ZombieTimeoutMs = 10_000;  // 10초간 무응답이면 좀비 판정
+        private const long HealthCheckIntervalMs = 1_000; // 1초마다 검사
+        
+        private long _lastHealthCheckTick = 0;
+
+        private void EnsureActiveState()
+        {
+            long now = Environment.TickCount64;
+
+            // 1초에 한 번만 실행되도록 쓰로틀링 (30Hz 틱 루프 부하 원천 차단)
+            if (now - _lastHealthCheckTick < HealthCheckIntervalMs)
+                return;
+
+            _lastHealthCheckTick = now;
+            long stateDuration = now - state_start_tick;
+
+            // 1. 방 수명주기 상태(State)별 타임아웃 검사
+            switch (state)
+            {
+                case GameRoomState.WaitEnter:
+                    if (stateDuration > WaitEnterTimeoutMs)
+                        throw new GameRoomClosedException();
+                    return; // 입장 중에는 플레이어 헬스체크를 건너뜀
+
+                case GameRoomState.WaitReady:
+                    if (stateDuration > ReadyTimeoutMs)
+                        throw new GameRoomClosedException();
+                    break;
+
+                case GameRoomState.WaitClosing:
+                    if (stateDuration > ClosingTimeoutMs)
+                        throw new GameRoomClosedException();
+                    return; // 종료 대기 중에는 추가 헬스체크 불필요
+
+            }
+
+            // 2. 플레이어 네트워크 헬스체크 (InGame, WaitReady 등 플레이 단계)
+            CheckPlayersHealth(now);
+        }
+
+        private void CheckPlayersHealth(long now)
+        {
+            if (thePlayers.Count == 0)
+                throw new GameRoomClosedException();
+
+            int aliveCount = 0;
+
+            foreach (var player in thePlayers.Values)
+            {
+                // Session에서 Volatile.Read로 최신 TickCount를 원자적으로 가져온다고 가정
+                long lastRecv = player.clientSession.LastRecvTime;
+
+                if (now - lastRecv <= ZombieTimeoutMs)
+                {
+                    aliveCount++;
+                }
+                else
+                {
+                    // 좀비 세션 감지 시 세션 강제 절단 트리거 (선택 사항)
+                    // player.clientSession.Close();
+                }
+            }
+
+            // 2인 MOBA 기준: 생존 인원이 2명 미만이면 방 종료 (또는 aliveCount == 0)
+            const int MinRequiredPlayers = 2;
+            if (aliveCount < MinRequiredPlayers)
+            {
+                throw new GameRoomClosedException();
+            }
+        }
     }
 }

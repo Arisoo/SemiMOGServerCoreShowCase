@@ -1,17 +1,22 @@
-﻿using Amazon.S3.Model;
+﻿using Common.DTO;
 using RoomServer.GameRooms;
-using RoomServer.UserClients;
 using ServerCommon;
 using ServerCommon.DBMediator.Contexts.GameDB;
-using ServerCommon.DBMediator.Models;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace RoomServer.DBMediators
 {
+    public readonly partial struct LoadPlayerInfoComplete
+    {
+        public readonly PlayerInGameRoom player;
+        public readonly ErrorCode ercode;
+
+        public LoadPlayerInfoComplete(PlayerInGameRoom p, ErrorCode ec)
+        {
+            player = p;
+            ercode = ec;
+        }
+    }
+
     public partial class LoadPlayerInfo : DBQueryRequest
     {
         public PlayerInGameRoom player;
@@ -36,10 +41,16 @@ namespace RoomServer.DBMediators
                 }
 
                 // push complete to player.gameRoom
+                Compact64BMessage msg = new Compact64BMessage(Common.DTO.GameRoom.GameRoomRequestType.PlayerInfo_Load_Complete, null);
+                msg.Payload.PlayerInfo_Load_Complete = new LoadPlayerInfoComplete(player, ErrorCode.Success);
+                player.gameRoom.PushCompactMessage(ref msg, true);
             }
             catch
             {
                 // push complete with error to player.gameRoom
+                Compact64BMessage msg = new Compact64BMessage(Common.DTO.GameRoom.GameRoomRequestType.PlayerInfo_Load_Complete, null);
+                msg.Payload.PlayerInfo_Load_Complete = new LoadPlayerInfoComplete(player, ErrorCode.ExpiredSession);
+                player.gameRoom.PushCompactMessage(ref msg, true);
             }
         }
     }

@@ -15,7 +15,7 @@ namespace Server.SocketEngine
         /// </summary>
         public void StartReceive()
         {
-            if (_isClosed == 1) return;
+            if (0 != Volatile.Read(ref _isCloseRequested)) return;
 
             try
             {
