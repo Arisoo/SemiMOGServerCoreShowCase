@@ -163,6 +163,8 @@ namespace Server.SocketEngine.ClientSessions
         // =========================================================================
         protected void OnPacketParsed(int packetType, string body)
         {
+            // OnPacketParsed 2 이상이 이 맥락 경합이 일어날 순 없다.
+            //  그래서 OnPacketParsed 와 ProcessQueueAsync 경합만 고려하면 된다.
             // 큐에 패킷 삽입
             _packetQueue.Enqueue((packetType, body));
 
@@ -208,6 +210,8 @@ namespace Server.SocketEngine.ClientSessions
                 }
 
                 // 정말로 할 일이 없으면 Task 종료 (메모리 완전 해제)
+                //  이 찰나에 추가가 된다? 어떻게든 ProcessQueueAsync 호출됨, 이때는 다른 Task 이다.
+                //  그리고 OnPacketParsed 동시성은 반드시 1이다.
                 break;
             }
         }
