@@ -7,6 +7,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Server.Network.GRPC.MatchMakers;
 using Server.SocketEngine;
+using Server.SocketEngine.ClientSessions;
 using ServerCommon;
 using TCPIPFrontServer.MatchMaker;
 
@@ -125,6 +126,8 @@ namespace TCPIPFrontServer
             {
                 ServerCommon.Log.LogConfigUtil.RemoveConsoleAppender("ConsoleAppender");
             }
+
+            TypedStringSession.StartHealthCheck(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(30));
 
             await app.RunAsync();
         }

@@ -24,7 +24,7 @@ namespace RoomServer.UserClients
             var erres = new CommonErrorResponse(reqtype, ercode);
             SendMemoryPack<CommonErrorResponse>((int)PacketType.CommonErrorResponse, ref erres);
         }
-        private async Task onEnterGameRoomRequestAsync(int reqtype, byte[] bodyBytes)
+        private async Task onEnterGameRoomRequestAsync(int reqtype, byte[]? bodyBytes)
         {
             if(RoomClientSession.State.UnAuth != state)
             {

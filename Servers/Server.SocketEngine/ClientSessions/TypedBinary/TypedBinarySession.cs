@@ -19,52 +19,73 @@ namespace Server.SocketEngine.ClientSessions
 {
 
 
-    // tcpip 연결유지 + redis 토큰검증 UserClientSession 공통 클래스 준비 중
-    //public partial class TypedPacketSession : AsyncSocket
+    /// <summary>
+    /// 메시지(int size, int type, byte[] body) 형태
+    ///     내부에서 _sessionmap 을 통해 연결리스트를 관리함
+    /// </summary>
     public abstract partial class TypedBinarySession : AsyncSocket
     {
        
 
         public AccountSessionNode? accountSessionNode;
 
-        // OnReceive에서 write 하고 ProcessQueueLoopAsync() 에서 루프로 read함        
-        protected readonly Channel<(int type, byte[] body)> _packetChannel;
+        // 세션당 영구 Task 없음! 큐와 플래그만 존재
+        private readonly ConcurrentQueue<(int type, byte[]? body)> _packetQueue = new();
+
+        // 0: 대기 중, 1: 현재 비동기 처리 루프가 돌고 있음
+        private int _isProcessing = 0;
 
         public TypedBinarySession(Socket socket, BufferManager bufferManager, ILogger logger) : base(socket, bufferManager, logger)
-        {
-            _packetChannel = Channel.CreateUnbounded<(int type, byte[] body)>(new UnboundedChannelOptions
-            {
-                SingleWriter = true,
-                SingleReader = true
-            });
-
-            _ = ProcessQueueLoopAsync();
-
+        {            
         }
 
-        protected async Task ProcessQueueLoopAsync()
+        protected void OnPacketParsed(int packetType, byte[]? body)
         {
-            try
+            // 큐에 패킷 삽입
+            _packetQueue.Enqueue((packetType, body));
+
+            // [핵심] 현재 이 세션을 처리 중인 Task가 없다면(0), 내가 1로 바꾸고 펌프 가동!
+            // 이미 누군가 처리 중(1)이라면, 큐에 넣었으니 그 녀석이 알아서 꺼내갈 것이므로 그냥 리턴.
+            if (Interlocked.CompareExchange(ref _isProcessing, 1, 0) == 0)
             {
-                var reader = _packetChannel.Reader;
-
-
-                // 채널에 패킷이 들어올 때까지 비동기로 대기 (CPU 낭비 제로)
-                while (await reader.WaitToReadAsync())
+                // 이 시점에만 일회성으로 Task가 ThreadPool로 던져짐
+                _ = ProcessQueueAsync();
+            }
+        }
+        // =========================================================================
+        // 2. 비동기 펌프 (큐가 빌 때까지만 살아서 돌다가 스스로 사라짐)
+        // =========================================================================
+        private async Task ProcessQueueAsync()
+        {
+            while (true)
+            {
+                // 큐에 있는 모든 패킷을 순서대로 하나씩 await 실행
+                while (_packetQueue.TryDequeue(out var packet))
                 {
-                    while (reader.TryRead(out var packet))
+                    try
                     {
-                        // ★ 이전 패킷의 DB/네트워크 비동기 처리가 끝날 때까지 
-                        // 다음 패킷으로 넘어가지 않으므로 패킷 순서가 100% 완벽히 보장됩니다!
+                        // 순서 100% 보장, 마음껏 async/await 사용
                         await DispatchAsync(packet.type, packet.body);
                     }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"[Dispatch Error] {ex}");
+                    }
                 }
-            }
-            catch (Exception ex)
-            {
-                // 비즈니스 로직 중 처리되지 않은 예외 처리 및 소켓 정리
-                Console.WriteLine($"[Dispatch Error] {ex}");
-                Close();
+
+                // 큐가 완전히 비었으므로 플래그를 0으로 내림 (처리 종료 선언)
+                Interlocked.Exchange(ref _isProcessing, 0);
+
+                // [Race Condition 방어] 
+                // 플래그를 0으로 내리는 찰나에 OnPacketParsed에서 새 패킷을 큐에 넣고 지나갔을 가능성 체크!
+                if (!_packetQueue.IsEmpty && Interlocked.CompareExchange(ref _isProcessing, 1, 0) == 0)
+                {
+                    // 새 패킷이 들어왔고, 다시 권한을 얻었으므로 루프 계속 수행
+                    continue;
+                }
+
+                // 정말로 할 일이 없으면 Task 종료 (메모리 완전 해제)
+                break;
             }
         }
 
@@ -93,7 +114,7 @@ namespace Server.SocketEngine.ClientSessions
         protected readonly byte[] _accumBuffer = new byte[MaxPacketSize * MaxNagledPacketCount];
         protected int _dataSize = 0; // 현재 버퍼에 누적된 유효 바이트 수
 
-        protected abstract Task DispatchAsync(int type, byte[] bodyBytes);
+        protected abstract Task DispatchAsync(int type, byte[]? bodyBytes);
 
         public override void OnNewSocket()
         {
@@ -157,12 +178,14 @@ namespace Server.SocketEngine.ClientSessions
                     byte[] body = GC.AllocateUninitializedArray<byte>(bodyLength);
                     Buffer.BlockCopy(_accumBuffer, processedOffset + HeaderSize, body, 0, bodyLength);
 
-                    // 곧바로 처리를 호출한다. 아래처럼 비동기 대기 호출은 async await 처럼 리소스 최적화가 안됨
-                    //  따라서 queue로 던지는 구조로 감
-                    //DispatchAsync(packetType, body).GetAwaiter().GetResult();
-                    _packetChannel.Writer.TryWrite((packetType, body));
+                    OnPacketParsed(packetType, body);
                 }
-
+                else
+                {
+                    // body는 없고, type만 있는 경우
+                    OnPacketParsed(packetType, null);
+                }
+                
                 // 파싱한 만큼 읽기 위치 전진
                 processedOffset += packetSize;
             }
@@ -183,9 +206,6 @@ namespace Server.SocketEngine.ClientSessions
         protected override void OnProcessAfterClose()
         {
             _sessionMap.TryRemove(SessionId, out _);
-
-            // ProcessQueueLoopAsync 종료
-            _packetChannel.Writer.TryComplete();
         }
 
         protected static readonly ConcurrentDictionary<long, TypedBinarySession> _sessionMap = new();

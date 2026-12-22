@@ -18,14 +18,8 @@ namespace RoomServer.UserClients
 {    
     public partial class RoomClientSession : TypedBinarySession
     {
-        //protected static Dictionary<PacketType, GameRoomRequestType> tossTypeMaps = new Dictionary<PacketType, GameRoomRequestType>
-        //{
-        //    { PacketType.GameRoom_Enter_Request, GameRoomRequestType.GameRoom_Enter_Request },
-        //    { PacketType.GameRoom_Ready_Request, GameRoomRequestType.GameRoom_Ready_Request },
-        //    { PacketType.GameRoom_Char_Move_Request, GameRoomRequestType.GameRoom_Char_Move_Request },
-        //    { PacketType.GameRoom_Char_Skill_Request, GameRoomRequestType.GameRoom_Char_Skill_Request },
-        //    { PacketType.GameRoom_Leave_Request, GameRoomRequestType.GameRoom_Leave_Request },
-        //};
+        
+
         public enum State
         {
             /// <summary>
@@ -58,7 +52,7 @@ namespace RoomServer.UserClients
             
         }
 
-        protected override async Task DispatchAsync(int type, byte[] bodyBytes)
+        protected override async Task DispatchAsync(int type, byte[]? bodyBytes)
         {
             // delay closing 중인지 여부만 체크한다.
             //  healthcheck등의 종료 처리는 Server.SocketEngine 계층에서 수행하도록

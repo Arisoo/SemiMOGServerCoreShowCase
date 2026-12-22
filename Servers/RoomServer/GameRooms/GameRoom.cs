@@ -12,6 +12,14 @@ namespace RoomServer.GameRooms
     /// <summary>
     /// userclient가 보내는 메시지를 Event 객체 인스턴싱 하지 않고, struct를 그대로 큐잉하고, 처리는 메소드로 처리한다.
     ///     왜: GC등을 최소화하여 빠른 응답속도를 높이기 위함
+    ///     
+    /// task per GameRoom instance, 30hz update 실시간 게임 기준
+    ///     super core/ram device면 모를까. 대체적으로 2~4코어 수준으로 스케일아웃할테니
+    ///     실시간 멀티플레이룸을 기준으로 작성한 예제임
+    ///     그래서 방간의 틱간섭(Jitter)을 최소화 하기 위해 task per GameRoom
+    ///     2core 환경: 10 ~ 20 instance
+    /// 일명 dedicated server , 즉 클라이언트에서 일어나는 120hz 수준의 시뮬레이션을 그대로 재현해야하는 경우엔 예: 발로란트
+    ///     1코어당 약 1 룸(5대5), C# 감안
     /// </summary>
     public partial class GameRoom
     {
@@ -85,23 +93,24 @@ namespace RoomServer.GameRooms
 
         private async Task RunLoopAsync(CancellationToken ct)
         {
-            // RunLoopAsync처럼 첫 줄에서 바로 비동기 대기를 시작하는 함수에는 Task.Yield()가 전혀 필요 없으며, 오히려 불필요한 스레드 전환 비용만 추가됩니다.
-            // 30Hz 기준 (약 33ms) - .NET 8 PeriodicTimer는 GC 할당 없음 및 누적 드리프트 방지 지원
+            // 간격을 늘려 빈도수를 줄이면 더많음 룸인스턴스를 처리할 수 있음
+            //  만일 턴제라면 더욱더...지연이 발생해도 큰 문제가 없기에
             using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(33));
 
             try
             {
                 while (!ct.IsCancellationRequested && await timer.WaitForNextTickAsync(ct))
                 {
+                    // 이 안에서는 await를 쓰지 않고, 빠르게 처리하도록
                     // todo 상태패턴 사용여부
 
                     // 1. 인바운드 큐/채널 처리 (소비)
-                    await ProcessInboundMessages();
+                    ProcessInboundMessages();
 
                     if (GameRoomState.WaitClosing != state)
                     {
                         // 2. 룸 월드 시뮬레이션 (이동, 스킬, 쿨다운 등)
-                        await UpdateGameWorld();
+                        UpdateGameWorld();
                     }
 
                     // 좀비나, 종료처리가 완료된 경우 GameRoomClosedException 예외를 던진다.
@@ -162,7 +171,7 @@ namespace RoomServer.GameRooms
         }
 
         private const int MaxProcessPerTick = 100; // 2~4인 MOBA에선 100개도 이미 비정상적 수치
-        private async Task ProcessInboundMessages() 
+        private void ProcessInboundMessages() 
         {
             int processedCount = 0;
 
@@ -182,7 +191,7 @@ namespace RoomServer.GameRooms
                 }
             }
         }
-        private async Task UpdateGameWorld() { }
+        private void UpdateGameWorld() { }
 
         private void HandleRoomCrash(Exception ex) { }
 

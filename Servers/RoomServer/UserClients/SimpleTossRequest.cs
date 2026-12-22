@@ -12,7 +12,7 @@ namespace RoomServer.UserClients
 {
     public partial class RoomClientSession : TypedBinarySession
     {
-        private async Task onReadyAsync(int reqtype, byte[] bodyBytes)
+        private async Task onReadyAsync(int reqtype, byte[]? bodyBytes)
         {
             // todo checkstate
             if (null == theGameRoom || State.InRoom != state)
@@ -26,7 +26,7 @@ namespace RoomServer.UserClients
 
         }
 
-        private async Task onCharMoveAsync(int reqtype, byte[] bodyBytes)
+        private async Task onCharMoveAsync(int reqtype, byte[]? bodyBytes)
         {
             // todo checkstate
             if (null == theGameRoom || State.InRoom != state)
@@ -40,7 +40,7 @@ namespace RoomServer.UserClients
 
         }
 
-        private async Task onCharSkillAsync(int reqtype, byte[] bodyBytes)
+        private async Task onCharSkillAsync(int reqtype, byte[]? bodyBytes)
         {
             // todo checkstate
             if (null == theGameRoom || State.InRoom != state)
@@ -55,7 +55,7 @@ namespace RoomServer.UserClients
 
         }
 
-        private async Task onLeaveGameAsync(int reqtype, byte[] bodyBytes)
+        private async Task onLeaveGameAsync(int reqtype, byte[]? bodyBytes)
         {
             // todo checkstate
             if (null == theGameRoom || State.InRoom != state)
