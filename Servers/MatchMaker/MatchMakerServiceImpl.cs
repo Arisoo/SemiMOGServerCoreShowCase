@@ -82,33 +82,44 @@ public partial class MatchMakerServiceImpl : MatchService.MatchServiceBase
     #region 2. QueueMatch RPC
     public override Task<QueueMatchResponse> QueueMatch(QueueMatchRequest request, ServerCallContext context)
     {
-        // 1) GatewayId 유효성 및 세션 생존 여부 검증
-        if (string.IsNullOrEmpty(request.GatewayId) || !GatewaySessions.ContainsKey(request.GatewayId))
+        try
         {
-            return Task.FromResult(new QueueMatchResponse
+            // 1) GatewayId 유효성 및 세션 생존 여부 검증
+            if (string.IsNullOrEmpty(request.GatewayId) || !GatewaySessions.ContainsKey(request.GatewayId))
             {
-                IsQueued = false,
-                Errorcode = (int)ErrorCode.InternalError
-            });
+                return Task.FromResult(new QueueMatchResponse
+                {
+                    IsQueued = false,
+                    Errorcode = (int)ErrorCode.InternalError
+                });
+            }
+
+            // 2) 매칭 큐에 티켓 인큐
+            var rt = Program.theMatchingWorker.Enqueue(request.MatchTicketId, request.GatewayId, request.PlayerId, request.Playersessionid, request.GameMode, 0);
+
+            var res = new QueueMatchResponse();
+            res.Errorcode = (int)rt;
+            res.IsQueued = ErrorCode.Success == rt ? true : false;
+
+            return Task.FromResult(res);
         }
+        catch
+        {
+            var res = new QueueMatchResponse();
+            res.Errorcode = (int)ErrorCode.InternalError;
+            res.IsQueued = false;
 
-        // 2) 매칭 큐에 티켓 인큐
-        var rt = Program.theMatchingWorker.Enqueue(request.MatchTicketId, request.GatewayId, request.PlayerId, request.Playersessionid, request.GameMode, 0);
-
-        var res = new QueueMatchResponse();
-        res.Errorcode = (int)rt;
-        res.IsQueued = ErrorCode.Success == rt ? true : false;
-
-        return Task.FromResult(res);
+            return Task.FromResult(res);
+        }
     }
     #endregion
 
-    #region 3. Fire-and-Forget Push
-    /// <summary>
-    /// 매칭성사 유저에게 알리기
-    /// </summary>
-    /// <param name="gatewayId"></param>
-    /// <param name="notification"></param>
+        #region 3. Fire-and-Forget Push
+        /// <summary>
+        /// 매칭성사 유저에게 알리기
+        /// </summary>
+        /// <param name="gatewayId"></param>
+        /// <param name="notification"></param>
     public void NotifyMatchFound(string gatewayId, MatchFindNotification notification)
     {
         if (GatewaySessions.TryGetValue(gatewayId, out var writer))

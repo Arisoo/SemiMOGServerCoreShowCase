@@ -5,17 +5,7 @@ using ServerCommon.DBMediator.Contexts.GameDB;
 
 namespace RoomServer.DBMediators
 {
-    public readonly partial struct LoadPlayerInfoComplete
-    {
-        public readonly PlayerInGameRoom player;
-        public readonly ErrorCode ercode;
-
-        public LoadPlayerInfoComplete(PlayerInGameRoom p, ErrorCode ec)
-        {
-            player = p;
-            ercode = ec;
-        }
-    }
+    
 
     public partial class LoadPlayerInfo : DBQueryRequest
     {
@@ -40,17 +30,15 @@ namespace RoomServer.DBMediators
                     await tran.CommitAsync();
                 }
 
-                // push complete to player.gameRoom
-                Compact64BMessage msg = new Compact64BMessage(Common.DTO.GameRoom.GameRoomRequestType.PlayerInfo_Load_Complete, null);
-                msg.Payload.PlayerInfo_Load_Complete = new LoadPlayerInfoComplete(player, ErrorCode.Success);
-                player.gameRoom.PushCompactMessage(ref msg, true);
+                // push complete to player.gameRoom                
+                LoadPlayerInfoComplete msg = new LoadPlayerInfoComplete(player, ErrorCode.Success);
+                player.gameRoom.PushClassicMessage(msg, true);
             }
             catch
             {
                 // push complete with error to player.gameRoom
-                Compact64BMessage msg = new Compact64BMessage(Common.DTO.GameRoom.GameRoomRequestType.PlayerInfo_Load_Complete, null);
-                msg.Payload.PlayerInfo_Load_Complete = new LoadPlayerInfoComplete(player, ErrorCode.ExpiredSession);
-                player.gameRoom.PushCompactMessage(ref msg, true);
+                LoadPlayerInfoComplete msg = new LoadPlayerInfoComplete(player, ErrorCode.ExpiredSession);
+                player.gameRoom.PushClassicMessage(msg, true);
             }
         }
     }

@@ -1,4 +1,6 @@
-﻿namespace RoomServer.GameRooms
+﻿using RoomServer.DBMediators;
+
+namespace RoomServer.GameRooms
 {
     public partial class GameRoom
     {
@@ -10,10 +12,15 @@
             switch (climsg.PacketId)
             {
                 case Common.DTO.GameRoom.GameRoomRequestType.GameRoom_Enter_Request: OnEnterPlayer(ref climsg); break;
-                case Common.DTO.GameRoom.GameRoomRequestType.PlayerInfo_Load_Complete: OnLoadPlayerInfoComplete(ref climsg); break;
+                //case Common.DTO.GameRoom.GameRoomRequestType.PlayerInfo_Load_Complete: OnLoadPlayerInfoComplete(ref climsg); break;
                 case Common.DTO.GameRoom.GameRoomRequestType.GameRoom_Ready_Request: OnPlayerReady(ref climsg); break;  
                 
             }
+        }
+
+        protected void ExecuteClassicMessage(LongTaskResult msg)
+        {
+            msg.Process();
         }
     }
 }

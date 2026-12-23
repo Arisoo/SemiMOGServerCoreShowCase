@@ -7,6 +7,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 using ServerCommon;
+using ServerCommon.CacheMediator;
 
 // MatchMaker는 gRPC 서버 이면서 RoomMaker gRPC client도 써야 함
 
@@ -67,6 +68,23 @@ namespace RoomMaker
             // gRPC 엔드포인트 매핑
             app.MapGrpcService<RoomMakerServiceImpl>();
             app.MapGrpcHealthChecksService(); // grpc.health.v1.Health 서비스 노출
+            #endregion
+
+            #region 부가적인 자체 클래스들
+
+
+            // 발생한 예외는 호출측에서 받고 UnhandledExceptionEventHandler 로 빠지고, 프로세스는 종료됨
+
+            CommonLogger.LogInformation($"Load Server and Service Configurations");
+            // redis, mysql
+            await ConfigHolder.Load("server=127.0.0.1; port=3306; database=wg_config; uid=root; pwd=Qweasd1@; AllowUserVariables=true; Pooling=false; AllowPublicKeyRetrieval=True;SSLMode=Disabled; ConnectionTimeout=60;");
+
+            CommonLogger.LogInformation($"Init-Connect Token-Redis-Shards");
+
+            // 컨텐츠 담당 서버는 IssueRedis에 접근하면 안된다.
+
+            await LoginTokenShards.InitializeAsync(CommonLogger, ConfigHolder.logintokenredis_Dblists);
+
             #endregion
 
             CommonLogger.LogInformation($"server started - {DateTime.Now.ToString()}");

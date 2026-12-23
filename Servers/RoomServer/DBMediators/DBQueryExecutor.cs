@@ -9,6 +9,7 @@ namespace RoomServer.DBMediators
     /// </summary>
     public partial class DBQueryExecutor
     {
+        // 복수진입을 허용하는 세마포어를 이용, 최대실행수를 제어한다.
         private const int MaxConcurrentQueries = 16; // 2코어 환경 추천: 8 ~ 32개 내외
         private readonly SemaphoreSlim _concurrencySemaphore = new(MaxConcurrentQueries, MaxConcurrentQueries);
 

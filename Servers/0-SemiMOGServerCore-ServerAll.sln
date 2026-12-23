@@ -33,6 +33,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MatchMaker", "MatchMaker\Ma
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RoomMaker", "RoomMaker\RoomMaker.csproj", "{19814D33-8197-4040-8BDE-20D93F8B66B0}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "9 - Tester", "9 - Tester", "{AD3B1DE8-F091-437A-96D2-395D3A48DFB6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DummyTest", "..\Testers\DummyTest\DummyTest.csproj", "{34D576D2-220C-4E93-9962-BF5B13980BEA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -83,6 +87,10 @@ Global
 		{19814D33-8197-4040-8BDE-20D93F8B66B0}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{19814D33-8197-4040-8BDE-20D93F8B66B0}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{19814D33-8197-4040-8BDE-20D93F8B66B0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{34D576D2-220C-4E93-9962-BF5B13980BEA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{34D576D2-220C-4E93-9962-BF5B13980BEA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{34D576D2-220C-4E93-9962-BF5B13980BEA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{34D576D2-220C-4E93-9962-BF5B13980BEA}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -99,6 +107,7 @@ Global
 		{775DA9BA-ADB1-4F0B-8323-CF70BDAC4DD2} = {C8D5274F-AC00-46C7-1F8D-E88E81087A52}
 		{9AD80839-703A-498A-A2E5-404E021113B4} = {A8E052FD-EFC2-40D9-BAA5-8A957120BF1B}
 		{19814D33-8197-4040-8BDE-20D93F8B66B0} = {A8E052FD-EFC2-40D9-BAA5-8A957120BF1B}
+		{34D576D2-220C-4E93-9962-BF5B13980BEA} = {AD3B1DE8-F091-437A-96D2-395D3A48DFB6}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {9AA1F6D9-5794-4A89-9AE4-ADBF9D9737C0}

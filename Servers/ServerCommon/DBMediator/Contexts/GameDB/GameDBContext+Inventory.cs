@@ -51,7 +51,7 @@ namespace ServerCommon.DBMediator.Contexts.GameDB
         {
             // await 호출측에 예외를 그대로 전파하기
             await _connection.ExecuteAsync(
-@"""
+"""
 update inventoryitems set 
 itemguid=@itemguid,
 itemidx=@itemidx,

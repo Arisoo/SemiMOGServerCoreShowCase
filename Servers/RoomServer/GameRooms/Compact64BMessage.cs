@@ -37,8 +37,8 @@ namespace RoomServer.GameRooms
         [FieldOffset(0)] public GameRoom_Ready_Request GameRoom_Ready_Request;
         [FieldOffset(0)] public GameRoom_Move_Push GameRoom_Move_Push;
         [FieldOffset(0)] public GameRoom_Use_Skill_Push GameRoom_Use_Skill_Push;
-        [FieldOffset(0)] public GameRoom_Leave_Request GameRoom_Leave_Request;
-        [FieldOffset(0)] public LoadPlayerInfoComplete PlayerInfo_Load_Complete;
+        [FieldOffset(0)] public GameRoom_Leave_Request GameRoom_Leave_Request;        
+        [FieldOffset(0)] public SaveGameResultComplete SaveGameResultComplete;
     }
 
     /// <summary>

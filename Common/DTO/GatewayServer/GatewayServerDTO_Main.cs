@@ -12,6 +12,8 @@ namespace Common.DTO.GatewayServer
 
     public partial class CheckInMatchingWorldResponse : ResponseBase
     {
+        public int rty { get; set; }
+        public List<string> tags { get; set; }
     }
 
     public partial class QueueMatchingRequest
@@ -21,9 +23,10 @@ namespace Common.DTO.GatewayServer
 
     public partial class QueueMatchingResponse : ResponseBase
     {
+        public string rt { get; set; }
     }
 
-    public partial class  MatchingFindNotificaiton : ResponseBase
+    public partial class  MatchingTicketNotification : ResponseBase
     {
         public string room_ip { get; set; }
         public int room_port { get; set; }

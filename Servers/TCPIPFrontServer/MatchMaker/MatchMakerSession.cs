@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Server.Network.Grpc;
 using Server.Network.GRPC.MatchMakers;
 using Server.SocketEngine.ClientSessions;
+using static Grpc.Health.V1.Health;
 
 
 namespace TCPIPFrontServer.MatchMaker
@@ -91,6 +92,25 @@ namespace TCPIPFrontServer.MatchMaker
             return Task.CompletedTask;
         }
 
+        private async Task WaitForHealthyAsync(CancellationToken ct)
+        {
+            while (!ct.IsCancellationRequested)
+            {
+                try
+                {
+                    // 서버 측에서 AddCheck("RoomMaker", ...)를 작성했더라도, ASP.NET Core의 Grpc.AspNetCore.HealthChecks는 기본적으로 **빈 문자열("", 전체 서버 상태)**에만 매핑되며 "RoomMaker"라는 서비스 키로는 매핑되지 않습니다                
+                    var res = await HealthClient.CheckAsync(new HealthCheckRequest { Service = "" }, cancellationToken: ct);
+                    if (res.Status == HealthCheckResponse.Types.ServingStatus.Serving)
+                        return;
+                }
+                catch (RpcException ex)
+                {
+                    _logger.LogWarning("[Room] RoomMaker 헬스체크 실패({Status}). 2초 후 재시도", ex.StatusCode);
+                }
+                await Task.Delay(TimeSpan.FromSeconds(2), ct);
+            }
+        }
+
         // --- Receiver 계층 (MatchMaker 수신 스트림 및 세션 유지) ---
         private async Task ReceiverLoopAsync(CancellationToken ct)
         {
@@ -98,6 +118,12 @@ namespace TCPIPFrontServer.MatchMaker
             {
                 try
                 {
+                    // Step 1: Health Check 통과 대기
+                    _logger.LogInformation("[Room] RoomMaker Health Checking...");
+                    await WaitForHealthyAsync(ct);
+                    _logger.LogInformation("[Room] RoomMaker Healthy 확인 완료. 스트림 세션 등록 시작.");
+
+                    // AddGrpcClient
                     using var call = MatchClient.SubscribeGatewaySession(cancellationToken: ct);
 
                     IsConnected = true;
@@ -167,7 +193,7 @@ namespace TCPIPFrontServer.MatchMaker
             GatewayClientSession? gs = ts as GatewayClientSession;
             if (null == gs || null == gs.curQueueMatch || noti.MatchTicketId != gs.curQueueMatch.ticket) return false;
 
-            MatchingFindNotificaiton tossmsg = new MatchingFindNotificaiton();
+            MatchingTicketNotification tossmsg = new MatchingTicketNotification();
             tossmsg.room_ip = noti.RoomIp;
             tossmsg.room_port = noti.RoomPort;
             tossmsg.room_token = noti.RoomToken;

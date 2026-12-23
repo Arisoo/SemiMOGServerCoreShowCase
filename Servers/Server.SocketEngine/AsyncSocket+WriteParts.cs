@@ -50,7 +50,9 @@ namespace Server.SocketEngine
 
         private void FlushSendQueue()
         {
-            if (0 != Volatile.Read(ref _isCloseRequested)) return;
+            // _sendQueue.Enqueue 한후, close 되면 이 문맥에서 _sendQueue를 비우지 못한다.
+            //  _isCloseRequested 가 먼저 셋팅되고 _sendQueue가 비워지기 때문이다.
+            //if (0 != Volatile.Read(ref _isCloseRequested)) return;
 
             while (true)
             {
@@ -80,6 +82,7 @@ namespace Server.SocketEngine
                 }
 
                 // 3. BufferList 바인딩 및 전송
+                //  Close() 동시 호출로 인한 _socket == null은 예외가 던져지게 된다.
                 try
                 {
                     _sendArgs.BufferList = _sendPendingList;

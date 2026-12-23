@@ -20,7 +20,7 @@ namespace Server.SocketEngine.ClientSessions
 
 
     /// <summary>
-    /// 메시지(int size, int type, byte[] body) 형태
+    /// 메시지(int size, int type, byte[] body) 형태 + MemoryPack[c/c++ struct serialization similar]
     ///     내부에서 _sessionmap 을 통해 연결리스트를 관리함
     /// </summary>
     public abstract partial class TypedBinarySession : AsyncSocket

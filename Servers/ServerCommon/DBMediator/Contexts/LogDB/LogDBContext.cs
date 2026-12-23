@@ -19,46 +19,56 @@ namespace ServerCommon.DBMediator.Contexts.LogDB
         public async Task LoginLogAddAsync(useraction_common_log item)
         {
             await _connection.ExecuteAsync(
-                @"""INSERT login_logs 
+                """
+                
+                INSERT useraction_common_logs 
+                
                     VALUES(
                         null, 
-                        @act_guid, 
                         @act_dt, 
+                        '@act_guid',                         
                         @act_code, 
                         @act_owner, 
-                        @act_code_name, 
-                        @reasoninfo, 
-                        @result_type, 
-                        @result_idx, 
-                        @result_pre_count, 
-                        @result_post_count, 
-                        @result_chg_count,
-                        @result_name,
+                        '@act_code_name', 
+                        '@reasoninfo', 
+                        '@result_type', 
+                        '@result_idx', 
+                        '@result_pre_count', 
+                        '@result_post_count', 
+                        '@result_chg_count',
+                        '@result_name',
                         @level,
-                        @iploc);""",
+                        '@iploc');
+                
+                """,
                 item);
         }
 
         public async Task CommonLogAddAsync(useraction_common_log item)
         {
             await _connection.ExecuteAsync(
-                @"""INSERT useraction_common_logs 
+                """
+                
+                INSERT useraction_common_logs 
+                
                     VALUES(
                         null, 
-                        @act_guid, 
                         @act_dt, 
+                        '@act_guid',                         
                         @act_code, 
                         @act_owner, 
-                        @act_code_name, 
-                        @reasoninfo, 
-                        @result_type, 
-                        @result_idx, 
-                        @result_pre_count, 
-                        @result_post_count, 
-                        @result_chg_count,
-                        @result_name,
+                        '@act_code_name', 
+                        '@reasoninfo', 
+                        '@result_type', 
+                        '@result_idx', 
+                        '@result_pre_count', 
+                        '@result_post_count', 
+                        '@result_chg_count',
+                        '@result_name',
                         @level,
-                        @iploc);""",
+                        '@iploc');
+                
+                """,
                 item);
         }
 

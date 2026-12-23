@@ -13,9 +13,9 @@ namespace Server.SocketEngine.ClientSessions
     {
 
         // =========================================================================
-        // 1. JSON 기반 응답 (ResponseBase)
+        // 1. JSON 기반 응답 (object 로 받아야함)
         // =========================================================================
-        public void SendResponse(ResponseBase response, int packettype)
+        public void SendResponse(object response, int packettype)
         {
             // [0] 중간 string 생성 없이 UTF-8 바이트로 직렬화
             byte[] bodyBytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(response);

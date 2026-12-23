@@ -25,8 +25,9 @@ namespace BehindPeriodicServer
             builder.Services.AddControllers();
 
             // Add services to the container.
-
-            //builder.WebHost.UseUrls($"http://*:{port}");
+            // 직접 이렇게 호출하면 swagger launchSettings.json 등을 통과 못하니, swagger test 가 완료된뒤 처리할것
+            int port = 5555; // 2중화를 통해 alive-ready 이중화를 위함
+            builder.WebHost.UseUrls($"http://*:{port}");
 
             // behindperiodic 서버를 Active-Standby 이중화 활경우 ALB 헬스체 uri 가 필요, 그래서 aspnetcore app으로 작성
             builder.Services.AddHealthChecks();

@@ -54,6 +54,7 @@ public class RoomMakerReceiver(
         }
     }
 
+    private readonly SemaphoreSlim _sendLock = new(1, 1);
     private async Task RunStreamingSessionAsync(CancellationToken ct)
     {        
         using var call = roomMakerClient.RegisterRoomWorker(cancellationToken: ct);
@@ -63,10 +64,12 @@ public class RoomMakerReceiver(
         {
             while (!ct.IsCancellationRequested)
             {
+                await _sendLock.WaitAsync(ct);
                 await call.RequestStream.WriteAsync(new RoomToMakerMessage
                 {
                     Heartbeat = new RoomHeartbeat { RoomId = _roomId, ActiveMatches = 0 }
                 }, ct);
+                _sendLock.Release();
                 await Task.Delay(TimeSpan.FromSeconds(3), ct);
             }
         }, ct);
@@ -86,11 +89,13 @@ public class RoomMakerReceiver(
                 // 방 인스턴스 생성 처리 후 응답 전송
                 //  룸서버가 client에 대해 리스닝하고 있는 ip, port를 실어준다. alb로 맵핑되어 있으면 alb정보를
                 //      룸서버는 alb로 로드밸런싱되는게 아니니 주의, RoomMaker 가 로드밸런싱 함
+                await _sendLock.WaitAsync(ct);
                 await call.RequestStream.WriteAsync(new RoomToMakerMessage
                 {
                     CorrelationId = msg.CorrelationId,
                     CreateRoomReply = reply
                 }, ct);
+                _sendLock.Release();
             }
         }
 

@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using RoomServer.DBMediators;
 using Server.SocketEngine.ClientSessions;
 using ServerCommon;
+using ServerCommon.CacheMediator;
 
 
 /*
@@ -107,6 +108,23 @@ namespace RoomServer
             // ALB HealthCheck 엔드포인트 매핑            
             //  이걸 써야 미들웨어 거치지 않고 처리가 되어서 간결해지고 빨리 짐
             app.UseHealthChecks("/healthcheck");
+
+            #region 부가적인 자체 클래스들
+
+
+            // 발생한 예외는 호출측에서 받고 UnhandledExceptionEventHandler 로 빠지고, 프로세스는 종료됨
+
+            CommonLogger.LogInformation($"Load Server and Service Configurations");
+            // redis, mysql
+            await ConfigHolder.Load("server=127.0.0.1; port=3306; database=wg_config; uid=root; pwd=Qweasd1@; AllowUserVariables=true; Pooling=false; AllowPublicKeyRetrieval=True;SSLMode=Disabled; ConnectionTimeout=60;");
+
+            CommonLogger.LogInformation($"Init-Connect Token-Redis-Shards");
+
+            // 컨텐츠 담당 서버는 IssueRedis에 접근하면 안된다.
+
+            await LoginTokenShards.InitializeAsync(CommonLogger, ConfigHolder.logintokenredis_Dblists);
+
+            #endregion
 
             CommonLogger.LogInformation($"server started - {DateTime.Now.ToString()}");
 

@@ -29,5 +29,13 @@ namespace RoomServer.GameRooms
         public long accidx;
         public RoomClientSession clientSession;
         public GameRoom gameRoom;
+
+        /// <summary>
+        /// 연결된 RoomClientSession이 요청메시지를 날린 누적횟수
+        /// 1초마다 체크해서, 일정수 넘어선 경우 잘라 버리기 위함
+        /// </summary>
+        public int accRequest;
+
+        public int linkdead;
     }
 }

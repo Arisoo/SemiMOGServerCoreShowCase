@@ -168,7 +168,7 @@ namespace ServerCommon.CacheMediator
                 var tran = logintokendb.CreateTransaction();
                 TimeSpan iniTTL = TimeSpan.FromDays(1);
                 _ = tran.StringSetAsync(accountKey, node.loginToken);
-                _ = tran.StringSetAsync(newTokenKey, jsonString, iniTTL);
+                _ = tran.StringSetAsync(newTokenKey, jsonString, expiry: iniTTL);
                 // 실행
                 await tran.ExecuteAsync();
             }

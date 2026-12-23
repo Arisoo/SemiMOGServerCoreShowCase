@@ -51,11 +51,12 @@ namespace RoomServer.GameRooms
             if (maxplayercnt <= thePlayers.Count(row => row.Value.state == PlayerInGameRoom.State.Init))
             {
                 SetState(GameRoomState.InPlay);
-                // todo broadcast 지연을 없애기 위해서라면 DBQueryExecutor 처럼 대리자에게 건네야 한다.
+                
                 GameRoom_Start_Notification noti = new GameRoom_Start_Notification(0);
                 broadcast<GameRoom_Start_Notification>(PacketType.GameRoom_Start_Notification, ref noti);
             }
 
+            player.accRequest++;
         }
     }
 }

@@ -44,7 +44,8 @@ namespace RoomMaker
 
             try
             {
-                using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                // todo 500 -> 5 으로 돌려놔
+                using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(500));
                 using var linked = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, timeoutCts.Token);
 
                 // 3. 정확한 타입으로 await (별도 캐스팅 불필요!)
@@ -52,7 +53,7 @@ namespace RoomMaker
                 isSuccess = reply.Success;
                 return new CreateRoomResponse { Success = reply.Success, RoomIp = reply.RoomIp, RoomPort = reply.RoomPort };
             }
-            catch (Exception)
+            catch (Exception ex)
             {                
                 targetSession.CancelRequest(correlationId);
                 return new CreateRoomResponse { Success = false, ErrorMessage = "타임아웃 또는 실패" };

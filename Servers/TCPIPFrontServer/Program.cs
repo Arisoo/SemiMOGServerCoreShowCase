@@ -9,6 +9,7 @@ using Server.Network.GRPC.MatchMakers;
 using Server.SocketEngine;
 using Server.SocketEngine.ClientSessions;
 using ServerCommon;
+using ServerCommon.CacheMediator;
 using TCPIPFrontServer.MatchMaker;
 
 // tcpip 연결유지형으로 룸매칭을 중계하는 Gateway 형 서버
@@ -66,7 +67,7 @@ namespace TCPIPFrontServer
             builder.Services.AddSingleton<HttpMessageHandler>(_ => new SocketsHttpHandler
             {
                 PooledConnectionIdleTimeout = Timeout.InfiniteTimeSpan,
-                KeepAlivePingDelay = TimeSpan.FromSeconds(30),
+                KeepAlivePingDelay = TimeSpan.FromSeconds(15),
                 KeepAlivePingTimeout = TimeSpan.FromSeconds(5),
                 EnableMultipleHttp2Connections = true
             });
@@ -104,7 +105,6 @@ namespace TCPIPFrontServer
 
             #region gRPC
             theMatchQueueService = app.Services.GetRequiredService<IMatchQueueManager>();
-            //theMatchQueueService = app.Services.GetRequiredService<IMatchQueueService>();
             #endregion
 
             CommonLogger = app.Logger;
@@ -117,6 +117,23 @@ namespace TCPIPFrontServer
                 (sock, buf) => new GatewayClientSession(sock, buf, Program.CommonLogger),Program.CommonLogger
                 );
             server.Start(cliport);
+
+            #region 부가적인 자체 클래스들
+
+
+            // 발생한 예외는 호출측에서 받고 UnhandledExceptionEventHandler 로 빠지고, 프로세스는 종료됨
+
+            CommonLogger.LogInformation($"Load Server and Service Configurations");
+            // redis, mysql
+            await ConfigHolder.Load("server=127.0.0.1; port=3306; database=wg_config; uid=root; pwd=Qweasd1@; AllowUserVariables=true; Pooling=false; AllowPublicKeyRetrieval=True;SSLMode=Disabled; ConnectionTimeout=60;");
+
+            CommonLogger.LogInformation($"Init-Connect Token-Redis-Shards");
+
+            // 컨텐츠 담당 서버는 IssueRedis에 접근하면 안된다.
+
+            await LoginTokenShards.InitializeAsync(CommonLogger, ConfigHolder.logintokenredis_Dblists);
+
+            #endregion
 
             CommonLogger.LogInformation($"server started - {DateTime.Now.ToString()}");
 

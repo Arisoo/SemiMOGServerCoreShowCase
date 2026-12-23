@@ -1,4 +1,5 @@
-﻿using MySqlX.XDevAPI;
+﻿using Microsoft.Extensions.Logging;
+using MySqlX.XDevAPI;
 using Server.Network.Grpc;
 using System;
 using System.Collections.Concurrent;
@@ -38,7 +39,7 @@ namespace RoomServer.GameRooms
 
             GameRoom room = new GameRoom(roomKey);
             gamerooms.TryAdd(roomKey, room);
-
+            Program.CommonLogger.LogInformation($"room {roomKey} created - {gamerooms.Count}");
             room.Start();
 
             return rt;

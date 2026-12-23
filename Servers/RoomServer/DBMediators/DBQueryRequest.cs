@@ -13,4 +13,9 @@ namespace RoomServer.DBMediators
     {
         public abstract Task ProcessAsync();
     }
+
+    public abstract partial class LongTaskResult
+    {
+        public abstract void Process();
+    }
 }

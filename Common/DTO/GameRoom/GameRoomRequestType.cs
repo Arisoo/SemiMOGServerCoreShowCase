@@ -14,6 +14,8 @@
         GameRoom_Use_Skill_Push,
         GameRoom_Leave_Request,
 
+        SaveGameResultComplete,
+
 
         // Slow Path (Big/Ref) 영역: 1000 ~
         Chat = 1000,

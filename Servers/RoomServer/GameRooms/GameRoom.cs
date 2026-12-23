@@ -1,5 +1,7 @@
-﻿using Mysqlx;
+﻿using Microsoft.Extensions.Logging;
+using Mysqlx;
 using MySqlX.XDevAPI;
+using RoomServer.DBMediators;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -45,6 +47,7 @@ namespace RoomServer.GameRooms
         /// RoomClientSession 들이 보내는 메시지를 보관하고 루프 첫 단계서 처리함
         /// </summary>
         protected readonly Channel<Compact64BMessage> InboundChannelOnStruct = Channel.CreateUnbounded<Compact64BMessage>(new UnboundedChannelOptions { SingleReader = true, SingleWriter = false });
+        protected readonly Channel<LongTaskResult> InboundChannelOnClassic = Channel.CreateUnbounded<LongTaskResult>(new UnboundedChannelOptions { SingleReader = true, SingleWriter = false });
 
         protected int _isClosed = 0;
 
@@ -66,13 +69,30 @@ namespace RoomServer.GameRooms
             return true;
         }
 
+        public bool PushClassicMessage(LongTaskResult message, bool bNoThrow = false)
+        {
+            if (0 != Volatile.Read(ref _isClosed))
+            {
+                if (bNoThrow) return false;
+                // 예외를 던져서 처리되게하자
+                throw new GameRoomClosedException();
+            }
+
+            // issue 통과하고 푸슁하는 찰나 종료처리 될 수 있다.
+            //  GameRoom 실제 종료 및 멤버 제거 처리는 delayed_remove_rooms 로 처리
+            InboundChannelOnClassic.Writer.TryWrite(message);
+
+            return true;
+        }
+
         public async Task StopAsync()
         {
             if (Interlocked.Exchange(ref _isClosed, 1) != 0)
                 return;
 
             InboundChannelOnStruct.Writer.TryComplete();
-                        
+            InboundChannelOnClassic.Writer.TryComplete();
+
             _ = _cts.CancelAsync();
         }
 
@@ -137,7 +157,9 @@ namespace RoomServer.GameRooms
                 //  여튼 더이상 CancelAsync()는 불필요
                 Interlocked.Exchange(ref _isClosed, 1);
                 InboundChannelOnStruct.Writer.TryComplete();
+                InboundChannelOnClassic.Writer.TryComplete();
                 gamerooms.TryRemove(Key, out _);
+                Program.CommonLogger.LogInformation($"room {Key} deleted - {gamerooms.Count}");
                 DelayedClose();
             }
         }
@@ -167,6 +189,14 @@ namespace RoomServer.GameRooms
                     // 만약 메시지 객체가 IDisposable이라면 여기서 리소스 해제
                     // (leftoverMessage as IDisposable)?.Dispose();
                 }
+
+                //InboundChannelOnClassic
+                while (InboundChannelOnClassic.Reader.TryRead(out var leftoverclassicMessage))
+                {
+                    // 만약 메시지 객체가 IDisposable이라면 여기서 리소스 해제
+                    // (leftoverMessage as IDisposable)?.Dispose();
+                }
+
             }
         }
 
@@ -174,6 +204,21 @@ namespace RoomServer.GameRooms
         private void ProcessInboundMessages() 
         {
             int processedCount = 0;
+
+            while(InboundChannelOnClassic.Reader.TryRead(out var classicmessage))
+            {
+                ExecuteClassicMessage(classicmessage);
+                processedCount++;
+
+                if (processedCount >= MaxProcessPerTick)
+                {
+                    // [방어 로직] 스팸/버스트 감지 시
+                    // 1. 남은 패킷을 다음 틱으로 이월하거나 드랍
+                    // 2. 비정상 패킷을 보낸 세션에 경고/강퇴 플래그 설정
+                    //HandleAbnormalTraffic();
+                    return;
+                }
+            }
 
             // 비동기 대기가 아닌, 현재 시점에 버퍼에 있는 것만 non-blocking으로 즉시 비움
             while (InboundChannelOnStruct.Reader.TryRead(out var message))
@@ -187,7 +232,7 @@ namespace RoomServer.GameRooms
                     // 1. 남은 패킷을 다음 틱으로 이월하거나 드랍
                     // 2. 비정상 패킷을 보낸 세션에 경고/강퇴 플래그 설정
                     //HandleAbnormalTraffic();
-                    break;
+                    return;
                 }
             }
         }
@@ -208,6 +253,11 @@ namespace RoomServer.GameRooms
         
         private long _lastHealthCheckTick = 0;
 
+        /// <summary>
+        /// 1초 요청 최대 횟수
+        /// </summary>
+        private const int maxAccRequestPerSeconds = 15;
+
         private void EnsureActiveState()
         {
             long now = Environment.TickCount64;
@@ -215,6 +265,20 @@ namespace RoomServer.GameRooms
             // 1초에 한 번만 실행되도록 쓰로틀링 (30Hz 틱 루프 부하 원천 차단)
             if (now - _lastHealthCheckTick < HealthCheckIntervalMs)
                 return;
+
+            // spam client cut!!
+            foreach(var player in thePlayers)
+            {
+                if(maxAccRequestPerSeconds < player.Value.accRequest)
+                {
+                    player.Value.linkdead++;
+                    player.Value.clientSession.Close();
+                }
+                else
+                {
+                    player.Value.accRequest = 0;
+                }
+            }
 
             _lastHealthCheckTick = now;
             long stateDuration = now - state_start_tick;
@@ -242,7 +306,8 @@ namespace RoomServer.GameRooms
             // 2. 플레이어 네트워크 헬스체크 (InGame, WaitReady 등 플레이 단계)
             CheckPlayersHealth(now);
         }
-
+        // 2인 MOBA 기준: 생존 인원이 2명 미만이면 방 종료 (또는 aliveCount == 0)
+        private const int MinRequiredPlayers = 1;
         private void CheckPlayersHealth(long now)
         {
             if (thePlayers.Count == 0)
@@ -252,6 +317,11 @@ namespace RoomServer.GameRooms
 
             foreach (var player in thePlayers.Values)
             {
+                if(0 < player.linkdead)
+                {
+                    player.linkdead++;
+                    continue;
+                }
                 // Session에서 Volatile.Read로 최신 TickCount를 원자적으로 가져온다고 가정
                 long lastRecv = player.clientSession.LastRecvTime;
 
@@ -261,13 +331,13 @@ namespace RoomServer.GameRooms
                 }
                 else
                 {
+                    player.linkdead++;
                     // 좀비 세션 감지 시 세션 강제 절단 트리거 (선택 사항)
                     // player.clientSession.Close();
                 }
             }
 
-            // 2인 MOBA 기준: 생존 인원이 2명 미만이면 방 종료 (또는 aliveCount == 0)
-            const int MinRequiredPlayers = 2;
+            
             if (aliveCount < MinRequiredPlayers)
             {
                 throw new GameRoomClosedException();

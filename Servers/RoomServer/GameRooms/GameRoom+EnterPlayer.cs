@@ -65,13 +65,15 @@ namespace RoomServer.GameRooms
                 //  예민한 updateloop 이기에 여기서 invoke하지 않고, 처리대리자에게 건네고, 처리대리자가 분리된 task에서 실제처리를 invoke 함
                 Program.theDBQueryExecutor.Push(new LoadPlayerInfo { player = player });
             }
+
+            player.accRequest++;
         }
 
-        protected int maxplayercnt = 2;
-        protected void OnLoadPlayerInfoComplete(ref Compact64BMessage climsg)
+        protected int maxplayercnt = 1;
+        public void OnLoadPlayerInfoComplete(LoadPlayerInfoComplete climsg)
         {            
 
-            if (!thePlayers.TryGetValue(climsg.Payload.PlayerInfo_Load_Complete.player.accidx, out var player))
+            if (!thePlayers.TryGetValue(climsg.player.accidx, out var player))
             {
                 return;
             }
@@ -102,8 +104,7 @@ namespace RoomServer.GameRooms
             if(maxplayercnt <= thePlayers.Count(row => row.Value.state == PlayerInGameRoom.State.WaitCliLoad))
             {
                 //state = GameRoomState.WaitReady;
-                SetState(GameRoomState.WaitReady);
-                // todo broadcast 지연을 없애기 위해서라면 DBQueryExecutor 처럼 대리자에게 건네야 한다.
+                SetState(GameRoomState.WaitReady);                
                 GameRoom_BeReady_Notification noti = new GameRoom_BeReady_Notification(10 * 60 * 1000);                
                 broadcast<GameRoom_BeReady_Notification>(PacketType.GameRoom_BeReady_Notification, ref noti);
             }
@@ -111,6 +112,8 @@ namespace RoomServer.GameRooms
 
         protected void broadcast<T>(PacketType type, ref T message)
         {
+            // todo broadcast 지연을 없애기 위해서라면 DBQueryExecutor 처럼 대리자에게 건네야 한다.
+            //  여기선 2인방이니, 대리자에게 건네지 않는다.
             byte[]? bodyBytes = RoomClientSession.MakeMessage<T>((int)type, ref message);
             if (null == bodyBytes) return;
 

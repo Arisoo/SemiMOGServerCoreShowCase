@@ -51,7 +51,7 @@ namespace TCPIPFrontServer
                 // -------------------------------------------------------------
                 // [2단계: 세션 및 토큰 갱신]
                 // -------------------------------------------------------------
-                if (packetType != PacketType.GameRoom_Enter_Request)
+                if (packetType != PacketType.CheckInMatchingWorldRequest)
                 {
                     // 아직 체크인(로그인)도 안 한 소켓이 다른 패킷을 쏘면 즉시 차단
                     if (accountSessionNode == null)

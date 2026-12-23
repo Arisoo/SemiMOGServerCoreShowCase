@@ -27,9 +27,9 @@ namespace AuthServer
 
             builder.Services.AddControllers();
 
-            // Add services to the container.
-
-            //builder.WebHost.UseUrls($"http://*:{port}");
+            // 직접 이렇게 호출하면 swagger launchSettings.json 등을 통과 못하니, swagger test 가 완료된뒤 처리할것
+            int port = 5000;
+            builder.WebHost.UseUrls($"http://*:{port}");
 
             builder.Services.AddHealthChecks();
 

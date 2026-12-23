@@ -44,6 +44,7 @@ namespace TCPIPFrontServer.MatchMaker
             foreach (var endpoint in _options.Endpoints)
             {
                 var session = new MatchMakerSession(endpoint, _httpHandler, _loggerFactory);
+                session.SetMatchMakerClientID(Guid.NewGuid().ToString());
                 if (_sessions.TryAdd(endpoint.Mode, session))
                 {
                     await session.StartAsync(stoppingToken);

@@ -106,7 +106,7 @@ namespace ServerCommon.DBMediator.Contexts.GameDB
         {
             // await 호출측에 예외를 그대로 전파하기
             var rt = await _connection.ExecuteAsync(
-@"""
+"""
 update finances set 
 free_quantities=@free_quantities,
 paid_quantities=@paid_quantities
@@ -121,7 +121,7 @@ where accidx=@accidx and fidx=@fidx
         {
             // await 호출측에 예외를 그대로 전파하기
             var rt = await _connection.ExecuteAsync(
-@"""
+"""
 update finances set 
 free_quantities=free_quantities+@count
 where accidx=@accidx and fidx=@fidx
@@ -135,7 +135,7 @@ where accidx=@accidx and fidx=@fidx
         {
             // await 호출측에 예외를 그대로 전파하기
             var rt = await _connection.ExecuteAsync(
-@"""
+"""
 update finances set 
 paid_quantities=paid_quantities+@count
 where accidx=@accidx and fidx=@fidx

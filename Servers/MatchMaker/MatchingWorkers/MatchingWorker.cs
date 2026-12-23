@@ -40,7 +40,7 @@ namespace MatchMaker.MatchingWorkers
             return cmp != 0 ? cmp : a.PlayerId.CompareTo(b.PlayerId);
         }));
 
-        private const int MinPlayers = 2;
+        private const int MinPlayers = 1;
         private const int MaxBatchRooms = 10;
         private readonly TimeSpan _tickInterval = TimeSpan.FromMilliseconds(2); // 0.002초
 
@@ -194,7 +194,8 @@ namespace MatchMaker.MatchingWorkers
                 foreach (var player in matchedPlayers) { req.PlayerIds.Add(player.PlayerId); }
                 try
                 {
-                    var deadline = DateTime.UtcNow.AddSeconds(3);
+                    // todo 300 -> 3 으로 돌려놔
+                    var deadline = DateTime.UtcNow.AddSeconds(300);
 
                     response = await roomMakerClient.CreateRoomAsync(
                         req,
@@ -226,11 +227,13 @@ namespace MatchMaker.MatchingWorkers
                 }
                 else
                 {
+                    // issue 계속 실패해서 리큐하면, 무한루프급으로 이벤트가 발생할 수 있음, 방생성이 실패하는건 리소스 부족이나 네트워크장애
                     RollbackPlayers(matchedPlayers);
                 }
             }
             catch (Exception)
             {
+                // issue 계속 실패해서 리큐하면, 무한루프급으로 이벤트가 발생할 수 있음, 방생성이 실패하는건 리소스 부족이나 네트워크장애
                 RollbackPlayers(matchedPlayers);
             }
         }
