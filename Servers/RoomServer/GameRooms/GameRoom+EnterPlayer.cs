@@ -35,6 +35,7 @@ namespace RoomServer.GameRooms
         //  그런데 여기서 async 맥락은 없으니 ref 넘길 수 있음
         protected void OnEnterPlayer(ref Compact64BMessage climsg)
         {
+            Console.WriteLine("OnEnterPlayer start");
             // check room alive
             if (!validRoom(climsg.Sender, (int)PacketType.GameRoom_Enter_Request))
                 return;
@@ -46,11 +47,7 @@ namespace RoomServer.GameRooms
                 // player에 대한 접근은 GameRoom(this, task/thread per GameRoom instance)이 싱글쓰레딩으로 접근함
                 player.clientSession = climsg.Sender;
                 // issue RoomClientSession은 GameRoom_Enter 이후에 theGameRoom을 읽기 접근한다.
-                //  그래서 여기서 잠금제어 없이 곧바로 셋팅한다.
-                player.clientSession.theGameRoom = this;
-                GameRoom_Enter_Response response = new GameRoom_Enter_Response(player.accidx);
-                player.clientSession.SendMemoryPack<GameRoom_Enter_Response>((int)PacketType.GameRoom_Enter_Response, ref response);
-                
+                player.clientSession.OnEnterGameRoomResult(this, ErrorCode.Success);
                 // todo 재연결한 경우 방상태 정보들을 동기화하기 위해 쭈욱 내려준다.
                 //  이때 덩치큰 하나로 주는게 아니라, 개별적인것으로 준다.
                 //  c/c++ struct 방식인 MemoryPack에선 배열/리스트의 경우 고정크기나 노드1개를 개별적으로 보내야 한다.
@@ -64,21 +61,25 @@ namespace RoomServer.GameRooms
                 // 쿼리 실행기에서 요청을 건넨다.
                 //  예민한 updateloop 이기에 여기서 invoke하지 않고, 처리대리자에게 건네고, 처리대리자가 분리된 task에서 실제처리를 invoke 함
                 Program.theDBQueryExecutor.Push(new LoadPlayerInfo { player = player });
+
+                Console.WriteLine("OnEnterPlayer post");
             }
 
             player.accRequest++;
         }
 
         protected int maxplayercnt = 1;
-        public void OnLoadPlayerInfoComplete(LoadPlayerInfoComplete climsg)
-        {            
-
-            if (!thePlayers.TryGetValue(climsg.player.accidx, out var player))
-            {
-                return;
-            }
+        public void OnLoadPlayerInfoComplete(PlayerInGameRoom player, ErrorCode ercode )
+        {   
             if(PlayerInGameRoom.State.WaitDBSync != player.state)
             {
+                Console.WriteLine("OnLoadPlayerInfoComplete erstate");
+                return;
+            }
+
+            if (ErrorCode.Success != ercode)
+            {
+                player.clientSession.OnEnterGameRoomResult(this, ercode);
                 return;
             }
 
@@ -94,11 +95,7 @@ namespace RoomServer.GameRooms
 
             player.state = PlayerInGameRoom.State.WaitCliLoad;
 
-            // issue RoomClientSession은 GameRoom_Enter 이후에 theGameRoom을 읽기 접근한다.
-            //  그래서 여기서 잠금제어 없이 곧바로 셋팅한다.
-            player.clientSession.theGameRoom = this;
-            GameRoom_Enter_Response response = new GameRoom_Enter_Response(player.accidx);
-            player.clientSession.SendMemoryPack<GameRoom_Enter_Response>((int)PacketType.GameRoom_Enter_Response, ref response);
+            player.clientSession.OnEnterGameRoomResult(this, ErrorCode.Success);
 
             // 2명 모두 엔터가 완료되었으면 WaitReady 상태로 변경하고, ready를 날리라고 통보한다.
             if(maxplayercnt <= thePlayers.Count(row => row.Value.state == PlayerInGameRoom.State.WaitCliLoad))
@@ -108,6 +105,8 @@ namespace RoomServer.GameRooms
                 GameRoom_BeReady_Notification noti = new GameRoom_BeReady_Notification(10 * 60 * 1000);                
                 broadcast<GameRoom_BeReady_Notification>(PacketType.GameRoom_BeReady_Notification, ref noti);
             }
+
+            Console.WriteLine("OnLoadPlayerInfoComplete complete");
         }
 
         protected void broadcast<T>(PacketType type, ref T message)

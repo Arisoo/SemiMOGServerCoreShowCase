@@ -14,6 +14,7 @@ namespace RoomServer.GameRooms
     {
         protected void OnPlayerReady(ref Compact64BMessage climsg)
         {
+            Console.WriteLine("OnPlayerReady start");
             // todo 에러 응답을 분기하는 구간이 많을 경우, throw ErResponseNeed 예외등을 던져 캐치해서, 공통처리해도 됨            
             // check room alive
             // issue reqtype = GameRoom_Ready_Request 을 지역변수로 선언해, 코드실수르 줄여도 좋다.
@@ -50,6 +51,7 @@ namespace RoomServer.GameRooms
             // 모두 완료되었으면 다음 상태로 분기시키고 브로드캐스팅
             if (maxplayercnt <= thePlayers.Count(row => row.Value.state == PlayerInGameRoom.State.Init))
             {
+                Console.WriteLine("\tnoti start");
                 SetState(GameRoomState.InPlay);
                 
                 GameRoom_Start_Notification noti = new GameRoom_Start_Notification(0);

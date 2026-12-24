@@ -26,19 +26,19 @@ namespace ServerCommon.DBMediator.Contexts.LogDB
                     VALUES(
                         null, 
                         @act_dt, 
-                        '@act_guid',                         
+                        @act_guid,                         
                         @act_code, 
                         @act_owner, 
-                        '@act_code_name', 
-                        '@reasoninfo', 
-                        '@result_type', 
-                        '@result_idx', 
-                        '@result_pre_count', 
-                        '@result_post_count', 
-                        '@result_chg_count',
-                        '@result_name',
+                        @act_code_name, 
+                        @reasoninfo, 
+                        @result_type, 
+                        @result_idx, 
+                        @result_pre_count, 
+                        @result_post_count, 
+                        @result_chg_count,
+                        @result_name,
                         @level,
-                        '@iploc');
+                        @iploc);
                 
                 """,
                 item);
@@ -54,19 +54,19 @@ namespace ServerCommon.DBMediator.Contexts.LogDB
                     VALUES(
                         null, 
                         @act_dt, 
-                        '@act_guid',                         
+                        @act_guid,                         
                         @act_code, 
                         @act_owner, 
-                        '@act_code_name', 
-                        '@reasoninfo', 
-                        '@result_type', 
-                        '@result_idx', 
-                        '@result_pre_count', 
-                        '@result_post_count', 
-                        '@result_chg_count',
-                        '@result_name',
+                        @act_code_name, 
+                        @reasoninfo, 
+                        @result_type, 
+                        @result_idx, 
+                        @result_pre_count, 
+                        @result_post_count, 
+                        @result_chg_count,
+                        @result_name,
                         @level,
-                        '@iploc');
+                        @iploc);
                 
                 """,
                 item);

@@ -51,7 +51,7 @@ namespace RoomMaker
                 // 3. 정확한 타입으로 await (별도 캐스팅 불필요!)
                 CreateRoomReply reply = await replyTask.WaitAsync(linked.Token);
                 isSuccess = reply.Success;
-                return new CreateRoomResponse { Success = reply.Success, RoomIp = reply.RoomIp, RoomPort = reply.RoomPort };
+                return new CreateRoomResponse { Success = reply.Success, RoomIp = reply.RoomIp, RoomPort = reply.RoomPort, RoomToken = reply.RoomToken };
             }
             catch (Exception ex)
             {                

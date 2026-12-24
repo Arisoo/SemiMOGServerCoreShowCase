@@ -21,6 +21,7 @@ namespace RoomServer.DBMediators
 
         public override void Process()
         {
+            player.gameRoom.OnLoadPlayerInfoComplete(player, ercode);
             //throw new NotImplementedException();
         }
     }

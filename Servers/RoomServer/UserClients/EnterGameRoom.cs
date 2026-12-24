@@ -60,6 +60,29 @@ namespace RoomServer.UserClients
             gr.PushCompactMessage(ref payload);
 
             state = State.WaitForEnterRoom;
+
+            Console.WriteLine($"entergameroom push {accountSessionNode.accidx} {req.RoomToken.ToString()}");
+        }
+
+        /// <summary>
+        /// 이 함수는 GameRoom Task 에서 호출한다.
+        /// </summary>
+        /// <param name="gr"></param>
+        /// <param name="ercode"></param>
+        public void OnEnterGameRoomResult(GameRoom gr, ErrorCode ercode)
+        {
+            if(ErrorCode.Success != ercode)
+            {
+                SendCommonErrorResponse((int)PacketType.GameRoom_Enter_Request, (int)ercode);
+                // todo set delayclose or state change lock 등이 필요함
+                return;
+            }
+            state = State.InRoom;
+                        
+            GameRoom_Enter_Response response = new GameRoom_Enter_Response(accountSessionNode.accidx);
+            SendMemoryPack<GameRoom_Enter_Response>((int)PacketType.GameRoom_Enter_Response, ref response);
+
+            theGameRoom = gr;
         }
     }
 }

@@ -101,7 +101,7 @@ namespace Server.SocketEngine.ClientSessions
         }
         public long LastRecvTime => Volatile.Read(ref _lastRecvTime);
         public long _lastRedisRefreshTime;
-        protected const long RedisRefreshGapMS = 10 * 1000;
+        protected const long RedisRefreshGapMS = 15 * 1000;
 
         // 1. 패킷 누적용 내부 버퍼 (최대 수용 크기: 예 64KB)
         public const int HeaderSize = 8; // int size(4) + int type(4)

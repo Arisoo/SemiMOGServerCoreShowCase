@@ -12,6 +12,7 @@ namespace RoomServer.DBMediators
         public PlayerInGameRoom player;
         public override async Task ProcessAsync()
         {
+            Console.WriteLine("LoadPlayerInfo start");
             try
             {
                 long gamedbid = player.clientSession.accountSessionNode.gamedbid;                

@@ -6,6 +6,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RoomServer.DBMediators;
+using RoomServer.UserClients;
+using Server.SocketEngine;
 using Server.SocketEngine.ClientSessions;
 using ServerCommon;
 using ServerCommon.CacheMediator;
@@ -108,6 +110,12 @@ namespace RoomServer
             // ALB HealthCheck 엔드포인트 매핑            
             //  이걸 써야 미들웨어 거치지 않고 처리가 되어서 간결해지고 빨리 짐
             app.UseHealthChecks("/healthcheck");
+
+
+            AsyncSocketServer server = new AsyncSocketServer(
+                (sock, buf) => new RoomClientSession(sock, buf, Program.CommonLogger), Program.CommonLogger
+                );
+            server.Start(RoomPort);
 
             #region 부가적인 자체 클래스들
 

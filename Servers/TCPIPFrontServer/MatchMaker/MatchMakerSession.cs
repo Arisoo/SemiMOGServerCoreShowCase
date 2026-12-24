@@ -151,8 +151,8 @@ namespace TCPIPFrontServer.MatchMaker
                         {
                             case MatchMakerToGatewayMessage.PayloadOneofCase.MatchFound:
                                 var noti = msg.MatchFound;
-                                _logger.LogInformation("[Gateway] 매칭 성사 수신: Ticket={TicketId}, Player={PlayerId}, Room={Ip}:{Port}",
-                                    noti.MatchTicketId, noti.PlayerId, noti.RoomIp, noti.RoomPort);
+                                _logger.LogInformation("[Gateway] 매칭 성사 수신: Ticket={TicketId}, Player={PlayerId}, Room={Ip}:{Port}, RoomToken={token}",
+                                    noti.MatchTicketId, noti.PlayerId, noti.RoomIp, noti.RoomPort, noti.RoomToken);
 
                                 // 해당 유저(Unity 클라이언트 등)에게 게임 서버 접속 주소 전달
                                 bool dispatched = OnMatchFound(noti);

@@ -55,7 +55,15 @@ namespace DummyTest
                 mmp = null;
             }
 
+            await Task.Delay(1000);
             // room phase
+            DummyRoomPlayerWorker roomPlayerWorker = new DummyRoomPlayerWorker();
+            roomPlayerWorker.accidx = logininfo.accidx;
+            roomPlayerWorker.contentsTicket = ctr.contentsticket;
+            roomPlayerWorker.loginToken = logininfo.session_token;
+            roomPlayerWorker.matchinfo = mfn;
+
+            await roomPlayerWorker.RunAsync();
         }
 
         static async Task<LogInResponse?> LoginAsync(string username, string password)
