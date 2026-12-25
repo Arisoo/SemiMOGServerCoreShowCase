@@ -108,6 +108,10 @@ namespace RoomServer.UserClients
                 // -------------------------------------------------------------
                 // [3단계: 비즈니스 로직 디스패치]
                 //  TCPIPFrontServer(Gateway)는 request per thread , API 형태로 처리하니 여기서 곧바로 로직 처리를 호출
+                // 대부분의 처리가 struct로 감싸고 gc최소화, zero copy 해서 GameRoom에 넘겨주는 구조
+                //  onEnterGameRoomRequestAsync 의 경우엔 토큰 첫 검증과 토큰을 멤버에 저장해 둔다.
+                //  그외는 자체적으로 필터링, 스팸판단등을 선처리할 수 있다.
+                //  해당 서버의 클라서버 통신 기준이 MemoryPack을 이용한 속도에 최적화된 구조체 활용입니다.
                 // -------------------------------------------------------------
                 switch (packetType)
                 {

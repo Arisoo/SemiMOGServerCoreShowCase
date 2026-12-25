@@ -214,4 +214,15 @@ namespace Common.DTO.GameRoom
             AccountIdx = accidx;
         }
     }
+
+    [MemoryPackable]
+    public readonly partial struct GameRoom_Leave_Response
+    {
+        public readonly long AccountIdx;
+
+        public GameRoom_Leave_Response(long accidx)
+        {
+            AccountIdx = accidx;
+        }
+    }
 }

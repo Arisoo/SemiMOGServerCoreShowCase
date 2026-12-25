@@ -197,6 +197,7 @@ namespace RoomServer.GameRooms
                     // (leftoverMessage as IDisposable)?.Dispose();
                 }
 
+                thePlayers.Clear();
             }
         }
 

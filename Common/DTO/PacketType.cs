@@ -32,6 +32,7 @@
         GameRoom_BeReady_Notification,
         GameRoom_Ready_Response,
         GameRoom_Start_Notification,
+        GameRoom_Leave_Response,
 
         Server_Range_End = 900000000,
     }

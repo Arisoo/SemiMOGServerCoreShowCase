@@ -11,9 +11,9 @@ namespace RoomServer.GameRooms
             
             switch (climsg.PacketId)
             {
-                case Common.DTO.GameRoom.GameRoomRequestType.GameRoom_Enter_Request: OnEnterPlayer(ref climsg); break;
-                //case Common.DTO.GameRoom.GameRoomRequestType.PlayerInfo_Load_Complete: OnLoadPlayerInfoComplete(ref climsg); break;
-                case Common.DTO.GameRoom.GameRoomRequestType.GameRoom_Ready_Request: OnPlayerReady(ref climsg); break;  
+                case Common.DTO.GameRoom.GameRoomRequestType.GameRoom_Enter_Request: OnEnterPlayer(ref climsg); break;                
+                case Common.DTO.GameRoom.GameRoomRequestType.GameRoom_Ready_Request: OnPlayerReady(ref climsg); break;
+                case Common.DTO.GameRoom.GameRoomRequestType.GameRoom_Leave_Request: OnLeavePlayer(ref climsg); break;
                 
             }
         }
