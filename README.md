@@ -27,6 +27,7 @@ Log4Net
 
 # 기능
 
+https://docs.google.com/presentation/d/11iyznlK8Y7JPYFjZZHqh8CI5jXOHPW-LhupHorCoj-c/edit?usp=sharing (서버구조도)  
 Virtual Waiting Room  (대기열)  
 RealTime Multiplayer RoomMatch Architecture 
 
