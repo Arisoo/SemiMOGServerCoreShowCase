@@ -49,6 +49,7 @@ namespace RoomServer.GameRooms
                 // issue RoomClientSession은 GameRoom_Enter 이후에 theGameRoom을 읽기 접근한다.
                 player.clientSession.OnEnterGameRoomResult(this, ErrorCode.Success);
                 player.linkdead = 0;
+                player.accRequest = 0;
                 // todo 재연결한 경우 방상태 정보들을 동기화하기 위해 쭈욱 내려준다.
                 //  이때 덩치큰 하나로 주는게 아니라, 개별적인것으로 준다.
                 //  c/c++ struct 방식인 MemoryPack에선 배열/리스트의 경우 고정크기나 노드1개를 개별적으로 보내야 한다.

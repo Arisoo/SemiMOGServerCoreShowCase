@@ -213,9 +213,7 @@ namespace RoomServer.GameRooms
 
                 if (processedCount >= MaxProcessPerTick)
                 {
-                    // [방어 로직] 스팸/버스트 감지 시
-                    // 1. 남은 패킷을 다음 틱으로 이월하거나 드랍
-                    // 2. 비정상 패킷을 보낸 세션에 경고/강퇴 플래그 설정
+                    // todo 방이 너무 혼잡하다
                     //HandleAbnormalTraffic();
                     return;
                 }
@@ -229,9 +227,7 @@ namespace RoomServer.GameRooms
 
                 if (processedCount >= MaxProcessPerTick)
                 {
-                    // [방어 로직] 스팸/버스트 감지 시
-                    // 1. 남은 패킷을 다음 틱으로 이월하거나 드랍
-                    // 2. 비정상 패킷을 보낸 세션에 경고/강퇴 플래그 설정
+                    // todo 방이 너무 혼잡하다
                     //HandleAbnormalTraffic();
                     return;
                 }
