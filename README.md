@@ -9,11 +9,15 @@ main - release/live
 
 C# .NET 8  
 RESTful Asp.Net Core WebAPI  
-WebSocket  
+SAEA TCPIP  
+MemoryPack (structure serialization)  
+gRPC (standard + BIDI communication)
 Redis  
 MySQL  
 Dapper  
+Log4Net 
 
 # 기능
 
 대기열  
+RealTime Multiplayer RoomMatch Architecture 
