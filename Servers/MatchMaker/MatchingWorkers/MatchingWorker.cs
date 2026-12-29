@@ -143,6 +143,9 @@ namespace MatchMaker.MatchingWorkers
         {
             int processCnt = 0;
 
+            // 순회 중 발견된 '취소된 유저'들을 임시로 모아둘 리스트
+            var invalidPlayers = new List<QueuedPlayer>();
+
             while (processCnt < MaxBatchRooms && _sortedByMmr.Count >= MinPlayers)
             {
                 // 정밀 매칭: MMR이 가장 유사한 유저 MinPlayers명 선택
@@ -156,10 +159,19 @@ namespace MatchMaker.MatchingWorkers
                     // 유효성 체크: 도중에 취소한 유저인지 검증
                     if (!_playerStates.ContainsKey(candidate.PlayerId))
                     {
+                        // [해결] 지금 바로 컬렉션에서 지우지 않고, 임시 리스트에 기록
+                        invalidPlayers.Add(candidate);
                         continue;
                     }
 
                     matchedPlayers.Add(candidate);
+                }
+
+                // 1. 순회가 끝난 직후 취소된 유저들을 안전하게 제거 (메모리 & 순회 성능 정리)
+                foreach (var invalid in invalidPlayers)
+                {
+                    _localQueuePlayers.Remove(invalid.PlayerId);
+                    _sortedByMmr.Remove(invalid);
                 }
 
                 if (matchedPlayers.Count < MinPlayers)
