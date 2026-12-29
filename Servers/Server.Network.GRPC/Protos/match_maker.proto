@@ -1,0 +1,65 @@
+﻿syntax = "proto3";
+
+option csharp_namespace = "Server.Network.Grpc";
+package moba.roommatch;
+
+// ==========================================
+// Gateway <-> MatchMaker Service
+// ==========================================
+service MatchService {
+  // Gateway -> MatchMaker 일반 매칭 큐 등록 (Unary RPC)
+  rpc QueueMatch (QueueMatchRequest) returns (QueueMatchResponse);
+
+  // Gateway <-> MatchMaker Bidi Streaming 세션 (Envelope 기반)
+  rpc SubscribeGatewaySession (stream GatewayToMatchMakerMessage) returns (stream MatchMakerToGatewayMessage);
+}
+
+// ------------------------------------------
+// Unary RPC Messages
+// ------------------------------------------
+message QueueMatchRequest {
+  string match_ticket_id = 1; // 멱등성(Idempotency) 검증용 식별자
+  string gateway_id = 2;      // 요청한 Gateway 고유 식별자
+  int64 playersessionid = 3; // gateway서버상 유저커넥션세션아이디
+  int64 player_id = 4;
+  int32 game_mode = 5;
+}
+
+message QueueMatchResponse {
+  bool is_queued = 1;
+  int32 errorcode = 2;
+}
+
+// ------------------------------------------
+// Bidi Streaming Envelopes & Payloads
+// ------------------------------------------
+
+// [Gateway -> MatchMaker Envelope]
+message GatewayToMatchMakerMessage {
+  string gateway_id = 1; // 모든 패킷에 GatewayId 포함 (인증 및 세션 라우팅용)
+  
+  oneof payload {
+    GatewayHeartbeat heartbeat = 2;
+  }
+}
+
+message GatewayHeartbeat {
+  int64 timestamp = 1; // 클라이언트 PING 타임스탬프 (레이턴시 측정용)
+}
+
+// [MatchMaker -> Gateway Envelope]
+message MatchMakerToGatewayMessage {
+  oneof payload {
+    MatchFindNotification match_found = 1;
+    // 추후 확장: MatchCancelNotification, MaintenanceNotification 등 추가 가능
+  }
+}
+
+message MatchFindNotification {
+  string match_ticket_id = 1;
+  int64 player_id = 2;
+  int64 playersessionid = 3; // gateway서버상 유저커넥션세션아이디
+  string room_ip = 4;
+  int32 room_port = 5;
+  string room_token = 6;
+}
