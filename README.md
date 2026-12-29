@@ -27,7 +27,7 @@ Log4Net
 
 # 기능
 
-Virtual Waiting Room  (대기열)
+Virtual Waiting Room  (대기열)  
 RealTime Multiplayer RoomMatch Architecture 
 
 # IDE 및 실행 요약
