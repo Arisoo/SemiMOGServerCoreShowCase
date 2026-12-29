@@ -307,8 +307,10 @@ namespace RoomServer.GameRooms
             // 2. 플레이어 네트워크 헬스체크 (InGame, WaitReady 등 플레이 단계)
             CheckPlayersHealth(now);
         }
-        // 2인 MOBA 기준: 생존 인원이 2명 미만이면 방 종료 (또는 aliveCount == 0)
-        private const int MinRequiredPlayers = 1;
+        /// <summary>
+        /// todo 모드별로 다르게 두도록, 실제 alive 유저수가 이 수치 미만일대 방을 폭발!!!
+        /// </summary>
+        private const int MinRequiredPlayersForAliveRoom = 2;
         private void CheckPlayersHealth(long now)
         {
             if (thePlayers.Count == 0)
@@ -339,7 +341,7 @@ namespace RoomServer.GameRooms
             }
 
             
-            if (aliveCount < MinRequiredPlayers)
+            if (aliveCount < MinRequiredPlayersForAliveRoom)
             {
                 throw new GameRoomClosedException();
             }
