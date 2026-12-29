@@ -2,7 +2,7 @@
 
 MIT 라이센스  
 emailto: veruna2k@naver.com  
-대규모 동접 처리 커버
+대규모 동접 처리 커버  
 LoL처럼 outgame에서 자산을 관리하고, 매치큐를 돌려 자동매치시켜 룸에서 실시간 멀티플레이  
 응답속도를 높이기 위해, SAEA + Struct Serialization을 사용  
 
@@ -18,7 +18,7 @@ main - release/live
 C# .NET 8  
 RESTful Asp.Net Core WebAPI  
 SAEA TCPIP  
-MemoryPack (structure serialization)  
+MemoryPack (struct serialization)  
 gRPC (standard + BIDI communication)
 Redis  
 MySQL  
@@ -27,11 +27,14 @@ Log4Net
 
 # 기능
 
-Virtual Waiting Room  (대기열)
+Virtual Waiting Room  (대기열)  
 RealTime Multiplayer RoomMatch Architecture 
 
 # IDE 및 실행 요약
 
 Visual Studio 2022 17.14.45  
+Servers/0-SemiMOGServerCore-ServerAll.sln  
 Servers/log4net.config를 각 서버 실행파일 동일폴더에 복사  
+Servers/_startbatchfromdebugbuild.bat  
+Common - Unity, Server 공통 클래스 라이브러리  
 
