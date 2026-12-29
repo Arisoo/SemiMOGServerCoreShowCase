@@ -33,5 +33,8 @@ RealTime Multiplayer RoomMatch Architecture
 # IDE 및 실행 요약
 
 Visual Studio 2022 17.14.45  
+Servers/0-SemiMOGServerCore-ServerAll.sln  
 Servers/log4net.config를 각 서버 실행파일 동일폴더에 복사  
+Servers/_startbatchfromdebugbuild.bat  
+Common - Unity, Server 공통 클래스 라이브러리  
 
