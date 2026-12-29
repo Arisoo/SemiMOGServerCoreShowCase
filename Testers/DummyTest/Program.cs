@@ -21,8 +21,14 @@ namespace DummyTest
         public static State state;
         static async Task Main(string[] args)
         {
+            // args => tokenname
+            if (args.Length == 0) 
+            {
+                Console.WriteLine("[use] dummytest.exe tokenname");
+                return;
+            }
             // 1. auth - post http://127.0.0.1:5000/login
-            var logininfo = await LoginAsync("dumtest1", "test");
+            var logininfo = await LoginAsync(args[0], "test");
 
             // 2. contentsticket - post http://127.0.0.1:5000/contentsticket/{logintoken}/{prevwaitnumber:long}
             

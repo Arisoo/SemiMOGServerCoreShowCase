@@ -40,7 +40,10 @@ namespace MatchMaker.MatchingWorkers
             return cmp != 0 ? cmp : a.PlayerId.CompareTo(b.PlayerId);
         }));
 
-        private const int MinPlayers = 1;
+        /// <summary>
+        /// todo 모드별로 최소플레이어를 다르게 두도록
+        /// </summary>
+        private const int MinPlayers = 2;
         private const int MaxBatchRooms = 10;
         private readonly TimeSpan _tickInterval = TimeSpan.FromMilliseconds(2); // 0.002초
 

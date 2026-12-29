@@ -70,8 +70,10 @@ namespace RoomServer.GameRooms
 
             player.accRequest++;
         }
-
-        protected int maxplayercnt = 1;
+        /// <summary>
+        /// todo 모드별로 최대플레이어 다르게 두도록
+        /// </summary>
+        protected int maxplayercnt = 2;
         public void OnLoadPlayerInfoComplete(PlayerInGameRoom player, ErrorCode ercode)
         {
             if (PlayerInGameRoom.State.WaitDBSync != player.state)
@@ -147,7 +149,7 @@ namespace RoomServer.GameRooms
             climsg.Sender.SendMemoryPack<GameRoom_Leave_Response>((int)PacketType.GameRoom_Leave_Response, ref res);
 
             // todo 종료/파괴 조건을 달성하면 곧바로 분기 시키기
-            if(MinRequiredPlayers > thePlayers.Count)
+            if(MinRequiredPlayersForAliveRoom > thePlayers.Count)
             {
                 throw new GameRoomClosedException();
             }
