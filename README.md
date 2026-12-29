@@ -30,4 +30,8 @@ Log4Net
 Virtual Waiting Room  (대기열)
 RealTime Multiplayer RoomMatch Architecture 
 
+# IDE 및 실행 요약
+
+Visual Studio 2022 17.14.45  
+Servers/log4net.config를 각 서버 실행파일 동일폴더에 복사  
 
