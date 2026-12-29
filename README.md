@@ -1,3 +1,11 @@
+# 라이센스 및 개요
+
+MIT 라이센스  
+emailto: veruna2k@naver.com  
+대규모 동접/처리를 염두에 둔 실시간 룸매치 멀티플레이 서버 아키텍쳐 코어 구현  
+LoL처럼 outgame에서 자산을 관리하고, 매치큐를 돌려 자동매치시켜 룸에서 실시간 멀티플레이  
+응답속도를 높이기 위해, SAEA + Struct Serialization을 사용  
+
 # 브랜치 설명
 
 main - release/live  
