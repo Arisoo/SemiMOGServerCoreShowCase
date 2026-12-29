@@ -18,7 +18,7 @@ main - release/live
 C# .NET 8  
 RESTful Asp.Net Core WebAPI  
 SAEA TCPIP  
-MemoryPack (structure serialization)  
+MemoryPack (struct serialization)  
 gRPC (standard + BIDI communication)
 Redis  
 MySQL  
