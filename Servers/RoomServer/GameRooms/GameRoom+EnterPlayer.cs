@@ -55,7 +55,7 @@ namespace RoomServer.GameRooms
                 //  c/c++ struct 방식인 MemoryPack에선 배열/리스트의 경우 고정크기나 노드1개를 개별적으로 보내야 한다.
                 //      예: Start_Object_Sync { totalcount } , Object_Sync { id, x, y, z, hp, mp, ... } ..... , End_Object_Sync
                 //      단, 개별적으로 호출하지 말고 packed 해서 한방에, 어차피 전송계층에선 byte array 이니깐
-                //          여기서 관건은 List<byte[]> 의 내용을 한개의 byte[]로 합치는 비용이다.
+                //          미리 만들어진 byte[] 버퍼에, byte[]로 만들어 누적시키고, 최종전송에 복제해서 던져준다.
             }
             else
             {
