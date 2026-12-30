@@ -2,6 +2,7 @@
 using Mysqlx;
 using MySqlX.XDevAPI;
 using RoomServer.DBMediators;
+using RoomServer.GameRooms.RealTimeCombats;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -96,9 +97,10 @@ namespace RoomServer.GameRooms
             _ = _cts.CancelAsync();
         }
 
-        public GameRoom(string k)
+        public GameRoom(string k, in RoomEffectPoolSpec poolSpec)
         {
             Key = k;
+            EffectPools = new RoomEffectPoolManager(in poolSpec);
         }
 
         private int _isStarted = 0;
@@ -111,58 +113,7 @@ namespace RoomServer.GameRooms
             _ = RunLoopAsync(_cts.Token);
         }
 
-        private async Task RunLoopAsync(CancellationToken ct)
-        {
-            // 간격을 늘려 빈도수를 줄이면 더많음 룸인스턴스를 처리할 수 있음
-            //  만일 턴제라면 더욱더...지연이 발생해도 큰 문제가 없기에
-            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(33));
-
-            try
-            {
-                while (!ct.IsCancellationRequested && await timer.WaitForNextTickAsync(ct))
-                {
-                    // 이 안에서는 await를 쓰지 않고, 빠르게 처리하도록
-                    // todo 상태패턴 사용여부
-
-                    // 1. 인바운드 큐/채널 처리 (소비)
-                    ProcessInboundMessages();
-
-                    if (GameRoomState.WaitClosing != state)
-                    {
-                        // 2. 룸 월드 시뮬레이션 (이동, 스킬, 쿨다운 등)
-                        UpdateGameWorld();
-                    }
-
-                    // 좀비나, 종료처리가 완료된 경우 GameRoomClosedException 예외를 던진다.
-                    EnsureActiveState();
-                }
-            }
-            catch(GameRoomClosedException)
-            {
-
-            }
-            catch (OperationCanceledException) 
-            {
-                
-            }
-            catch (Exception ex)
-            {
-                // 방 단위 로깅 및 크래시 핸들링
-                HandleRoomCrash(ex);
-            }
-            finally
-            {
-                // delay 방 종료 처리 리스트에 추가한다.
-                //  예외로 빠져 나올수도 있으니 종료플래그 셋팅
-                //  여튼 더이상 CancelAsync()는 불필요
-                Interlocked.Exchange(ref _isClosed, 1);
-                InboundChannelOnStruct.Writer.TryComplete();
-                InboundChannelOnClassic.Writer.TryComplete();
-                gamerooms.TryRemove(Key, out _);
-                Program.CommonLogger.LogInformation($"room {Key} deleted - {gamerooms.Count}");
-                DelayedClose();
-            }
-        }
+        
 
         private void DelayedClose(int milliseconds = 3000)
         {
@@ -202,38 +153,7 @@ namespace RoomServer.GameRooms
         }
 
         private const int MaxProcessPerTick = 100; // 2~4인 MOBA에선 100개도 이미 비정상적 수치
-        private void ProcessInboundMessages() 
-        {
-            int processedCount = 0;
-
-            while(InboundChannelOnClassic.Reader.TryRead(out var classicmessage))
-            {
-                ExecuteClassicMessage(classicmessage);
-                processedCount++;
-
-                if (processedCount >= MaxProcessPerTick)
-                {
-                    // todo 방이 너무 혼잡하다
-                    //HandleAbnormalTraffic();
-                    return;
-                }
-            }
-
-            // 비동기 대기가 아닌, 현재 시점에 버퍼에 있는 것만 non-blocking으로 즉시 비움
-            while (InboundChannelOnStruct.Reader.TryRead(out var message))
-            {
-                ExecuteMessage(ref message);
-                processedCount++;
-
-                if (processedCount >= MaxProcessPerTick)
-                {
-                    // todo 방이 너무 혼잡하다
-                    //HandleAbnormalTraffic();
-                    return;
-                }
-            }
-        }
-        private void UpdateGameWorld() { }
+        
 
         private void HandleRoomCrash(Exception ex) { }
 
@@ -255,92 +175,9 @@ namespace RoomServer.GameRooms
         /// </summary>
         private const int maxAccRequestPerSeconds = 15;
 
-        private void EnsureActiveState()
-        {
-            long now = Environment.TickCount64;
+        #region 실제게임 관련 멤버들
+        public RoomEffectPoolManager EffectPools { get; }
 
-            // 1초에 한 번만 실행되도록 쓰로틀링 (30Hz 틱 루프 부하 원천 차단)
-            if (now - _lastHealthCheckTick < HealthCheckIntervalMs)
-                return;
-
-            // spam client cut!!
-            foreach(var player in thePlayers)
-            {
-                if(maxAccRequestPerSeconds < player.Value.accRequest)
-                {
-                    player.Value.linkdead++;
-                    player.Value.clientSession.Close();
-                }
-                else
-                {
-                    player.Value.accRequest = 0;
-                }
-            }
-
-            _lastHealthCheckTick = now;
-            long stateDuration = now - state_start_tick;
-
-            // 1. 방 수명주기 상태(State)별 타임아웃 검사
-            switch (state)
-            {
-                case GameRoomState.WaitEnter:
-                    if (stateDuration > WaitEnterTimeoutMs)
-                        throw new GameRoomClosedException();
-                    return; // 입장 중에는 플레이어 헬스체크를 건너뜀
-
-                case GameRoomState.WaitReady:
-                    if (stateDuration > ReadyTimeoutMs)
-                        throw new GameRoomClosedException();
-                    break;
-
-                case GameRoomState.WaitClosing:
-                    if (stateDuration > ClosingTimeoutMs)
-                        throw new GameRoomClosedException();
-                    return; // 종료 대기 중에는 추가 헬스체크 불필요
-
-            }
-
-            // 2. 플레이어 네트워크 헬스체크 (InGame, WaitReady 등 플레이 단계)
-            CheckPlayersHealth(now);
-        }
-        /// <summary>
-        /// todo 모드별로 다르게 두도록, 실제 alive 유저수가 이 수치 미만일대 방을 폭발!!!
-        /// </summary>
-        private const int MinRequiredPlayersForAliveRoom = 2;
-        private void CheckPlayersHealth(long now)
-        {
-            if (thePlayers.Count == 0)
-                throw new GameRoomClosedException();
-
-            int aliveCount = 0;
-
-            foreach (var player in thePlayers.Values)
-            {
-                if(0 < player.linkdead)
-                {
-                    player.linkdead++;
-                    continue;
-                }
-                // Session에서 Volatile.Read로 최신 TickCount를 원자적으로 가져온다고 가정
-                long lastRecv = player.clientSession.LastRecvTime;
-
-                if (now - lastRecv <= ZombieTimeoutMs)
-                {
-                    aliveCount++;
-                }
-                else
-                {
-                    player.linkdead++;
-                    // 좀비 세션 감지 시 세션 강제 절단 트리거 (선택 사항)
-                    // player.clientSession.Close();
-                }
-            }
-
-            
-            if (aliveCount < MinRequiredPlayersForAliveRoom)
-            {
-                throw new GameRoomClosedException();
-            }
-        }
+        #endregion
     }
 }

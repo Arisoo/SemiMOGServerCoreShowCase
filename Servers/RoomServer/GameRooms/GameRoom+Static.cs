@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using MySqlX.XDevAPI;
+using RoomServer.GameRooms.RealTimeCombats;
 using Server.Network.Grpc;
 using System;
 using System.Collections.Concurrent;
@@ -37,12 +38,27 @@ namespace RoomServer.GameRooms
                 RoomToken = roomKey
             };
 
-            GameRoom room = new GameRoom(roomKey);
+            // todo 생성자에서 미리 필요한 객체들을 다 생성해둔다.
+            //  pool관련, player객체도
+            GameRoom room = new GameRoom(roomKey, CalculatePoolSpec());
             gamerooms.TryAdd(roomKey, room);
             Program.CommonLogger.LogInformation($"room {roomKey} created - {gamerooms.Count}");
             room.Start();
 
             return rt;
+        }
+
+        private static RoomEffectPoolSpec CalculatePoolSpec()
+        {
+            var poolspec = new RoomEffectPoolSpec
+            {
+                AbnormalStateCount = 10 * 2,
+                BuffCount = 50 * 2,
+                DebuffCount = 50 * 2,
+                DotCount = 10 * 2,
+                HotCount = 10 * 2
+            };
+            return poolspec;
         }
     }
 }
