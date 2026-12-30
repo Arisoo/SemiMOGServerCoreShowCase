@@ -1,4 +1,5 @@
-﻿using Common.DTO;
+﻿using Amazon.Runtime;
+using Common.DTO;
 using MemoryPack;
 using Microsoft.Extensions.Logging;
 using Org.BouncyCastle.Crypto.Paddings;
@@ -25,7 +26,7 @@ namespace Server.SocketEngine.ClientSessions
     /// </summary>
     public abstract partial class TypedBinarySession : AsyncSocket
     {
-       
+       public long AccountID {  get { return accountSessionNode?.accidx ?? 0; } }
 
         public AccountSessionNode? accountSessionNode;
 

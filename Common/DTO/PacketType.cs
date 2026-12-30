@@ -34,6 +34,13 @@
         GameRoom_Start_Notification,
         GameRoom_Leave_Response,
 
+        /// <summary>
+        /// 한 프레임에 발생한 notification 메시지/패킷 들을 묶어서 보내는 패킷
+        ///     size,type,count,{실제패킷들}
+        ///     실제패킷은 
+        /// </summary>
+        GameRoom_Bundle_Notification,
+
         Server_Range_End = 900000000,
     }
 }
